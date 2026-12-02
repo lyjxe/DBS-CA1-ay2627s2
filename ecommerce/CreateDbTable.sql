@@ -7,6 +7,7 @@
 -- DROP EXISTING TABLES (for clean setup)
 -- ============================================
 
+DROP TABLE IF EXISTS public.review CASCADE;
 DROP TABLE IF EXISTS public.sale_order_item CASCADE;
 DROP TABLE IF EXISTS public.sale_order CASCADE;
 DROP TABLE IF EXISTS public.member CASCADE;
@@ -60,4 +61,25 @@ CREATE TABLE public.sale_order_item (
     quantity NUMERIC NOT NULL,
     CONSTRAINT fk_sale_order_item_sale_order FOREIGN KEY (sale_order_id) REFERENCES public.sale_order(id),
     CONSTRAINT fk_sale_order_item_product FOREIGN KEY (product_id) REFERENCES public.product(id)
+);
+
+
+
+
+
+-- ============================================
+-- CREATE REVIEW TABLE
+-- ============================================
+
+CREATE TABLE public.review (
+    id SERIAL PRIMARY KEY,
+    member_id INTEGER NOT NULL,
+    product_id INTEGER NOT NULL,
+    rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    review_text TEXT NOT NULL,
+    updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_review_member FOREIGN KEY (member_id)
+        REFERENCES public.member(id),
+    CONSTRAINT fk_review_product FOREIGN KEY (product_id)
+        REFERENCES public.product(id)
 );
