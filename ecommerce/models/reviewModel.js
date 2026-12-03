@@ -2,25 +2,17 @@ const { query } = require("../config/database");
 
 const createReview = async (memberId, productId, rating, reviewText) => {
   const result = await query(
-    `INSERT INTO public.review (member_id, product_id, rating, review_text)
-     VALUES ($1, $2, $3, $4)
-     RETURNING *`,
+    "SELECT * FROM public.create_review($1, $2, $3, $4)",
     [memberId, productId, rating, reviewText]
   );
 
-  return result.rows[0];
+  return result.rows[0] ?? null;
 };
 
-const getReviews = async (productId) => {
+const getReviews = async (memberId) => {
   const result = await query(
-    `SELECT r.id, r.rating, r.review_text, r.updated_at,
-            r.member_id, r.product_id,
-            m.username AS member_username
-     FROM public.review r
-     JOIN public.member m ON r.member_id = m.id
-     WHERE r.product_id = $1
-     ORDER BY r.updated_at DESC`,
-    [productId]
+    "SELECT * FROM public.get_reviews($1)",
+    [memberId]
   );
 
   return result.rows;
@@ -28,27 +20,20 @@ const getReviews = async (productId) => {
 
 const updateReview = async (id, memberId, rating, reviewText) => {
   const result = await query(
-    `UPDATE public.review
-     SET rating = $1,
-         review_text = $2,
-         updated_at = CURRENT_TIMESTAMP
-     WHERE id = $3 AND member_id = $4
-     RETURNING *`,
-    [rating, reviewText, id, memberId]
+    "SELECT * FROM public.update_review($1, $2, $3, $4)",
+    [id, memberId, rating, reviewText]
   );
 
-  return result.rows[0];
+  return result.rows[0] ?? null;
 };
 
 const deleteReview = async (id, memberId) => {
   const result = await query(
-    `DELETE FROM public.review
-     WHERE id = $1 AND member_id = $2
-     RETURNING *`,
+    "SELECT * FROM public.delete_review($1, $2)",
     [id, memberId]
   );
 
-  return result.rows[0];
+  return result.rows[0] ?? null;
 };
 
 module.exports = {
