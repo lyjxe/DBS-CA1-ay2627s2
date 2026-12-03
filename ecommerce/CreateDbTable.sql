@@ -7,6 +7,7 @@
 -- DROP EXISTING TABLES (for clean setup)
 -- ============================================
 
+DROP TABLE IF EXISTS public.comment CASCADE;
 DROP TABLE IF EXISTS public.review CASCADE;
 DROP TABLE IF EXISTS public.sale_order_item CASCADE;
 DROP TABLE IF EXISTS public.sale_order CASCADE;
@@ -77,9 +78,121 @@ CREATE TABLE public.review (
     product_id INTEGER NOT NULL,
     rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
     review_text TEXT NOT NULL,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_review_member FOREIGN KEY (member_id)
         REFERENCES public.member(id),
     CONSTRAINT fk_review_product FOREIGN KEY (product_id)
         REFERENCES public.product(id)
 );
+
+CREATE TABLE public.comment (
+    id SERIAL PRIMARY KEY,
+    review_id INTEGER NOT NULL,
+    member_id INTEGER NOT NULL,
+    parent_comment_id INTEGER,
+    comment_text TEXT NOT NULL,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_comment_review FOREIGN KEY (review_id)
+        REFERENCES public.review(id) ON DELETE CASCADE,
+    CONSTRAINT fk_comment_member FOREIGN KEY (member_id)
+        REFERENCES public.member(id),
+    CONSTRAINT fk_comment_parent FOREIGN KEY (parent_comment_id)
+        REFERENCES public.comment(id) ON DELETE SET NULL
+);
+
+CREATE INDEX idx_review_member_id ON public.review(member_id);
+CREATE INDEX idx_comment_review_id ON public.comment(review_id);
+
+-- Review database functions
+CREATE OR REPLACE FUNCTION public.create_review(
+    p_member_id INTEGER,
+    p_product_id INTEGER,
+    p_rating INTEGER,
+    p_review_text TEXT
+)
+RETURNS SETOF public.review
+LANGUAGE SQL
+AS $$
+    INSERT INTO public.review (member_id, product_id, rating, review_text)
+    VALUES (p_member_id, p_product_id, p_rating, p_review_text)
+    RETURNING *;
+$$;
+
+CREATE OR REPLACE FUNCTION public.update_review(
+    p_review_id INTEGER,
+    p_member_id INTEGER,
+    p_rating INTEGER,
+    p_review_text TEXT
+)
+RETURNS SETOF public.review
+LANGUAGE SQL
+AS $$
+    UPDATE public.review
+    SET rating = p_rating,
+        review_text = p_review_text,
+        updated_at = CURRENT_TIMESTAMP
+    WHERE id = p_review_id AND member_id = p_member_id
+    RETURNING *;
+$$;
+
+CREATE OR REPLACE FUNCTION public.delete_review(
+    p_review_id INTEGER,
+    p_member_id INTEGER
+)
+RETURNS SETOF public.review
+LANGUAGE SQL
+AS $$
+    DELETE FROM public.review
+    WHERE id = p_review_id AND member_id = p_member_id
+    RETURNING *;
+$$;
+
+CREATE OR REPLACE FUNCTION public.get_reviews(p_member_id INTEGER)
+RETURNS SETOF public.review
+LANGUAGE SQL
+STABLE
+AS $$
+    SELECT *
+    FROM public.review
+    WHERE member_id = p_member_id
+    ORDER BY updated_at DESC, id DESC;
+$$;
+
+-- Comment database functions
+CREATE OR REPLACE FUNCTION public.create_comment(
+    p_review_id INTEGER,
+    p_member_id INTEGER,
+    p_parent_comment_id INTEGER,
+    p_comment_text TEXT
+)
+RETURNS SETOF public.comment
+LANGUAGE SQL
+AS $$
+    INSERT INTO public.comment (review_id, member_id, parent_comment_id, comment_text)
+    VALUES (p_review_id, p_member_id, p_parent_comment_id, p_comment_text)
+    RETURNING *;
+$$;
+
+CREATE OR REPLACE FUNCTION public.get_comments(p_review_id INTEGER)
+RETURNS SETOF public.comment
+LANGUAGE SQL
+STABLE
+AS $$
+    SELECT *
+    FROM public.comment
+    WHERE review_id = p_review_id
+    ORDER BY created_at, id;
+$$;
+
+CREATE OR REPLACE FUNCTION public.delete_comment(
+    p_comment_id INTEGER,
+    p_member_id INTEGER
+)
+RETURNS SETOF public.comment
+LANGUAGE SQL
+AS $$
+    DELETE FROM public.comment
+    WHERE id = p_comment_id AND member_id = p_member_id
+    RETURNING *;
+$$;
