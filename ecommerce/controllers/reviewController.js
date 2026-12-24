@@ -36,6 +36,9 @@ const createReview = async (req, res) => {
     return res.status(201).json({ success: true, review: created });
   } catch (err) {
     console.error(err);
+    if (err.code === "23503") {
+      return res.status(404).json({ success: false, message: "Member or product not found." });
+    }
     return res.status(500).json({ success: false, message: "Could not create review." });
   }
 };

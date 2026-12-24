@@ -79,7 +79,9 @@ CREATE TABLE public.review (
     rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
     review_text TEXT NOT NULL,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_review_text_not_blank
+        CHECK (length(regexp_replace(review_text, '[[:space:]]', '', 'g')) > 0),
     CONSTRAINT fk_review_member FOREIGN KEY (member_id)
         REFERENCES public.member(id),
     CONSTRAINT fk_review_product FOREIGN KEY (product_id)
@@ -93,6 +95,8 @@ CREATE TABLE public.comment (
     parent_comment_id INTEGER,
     comment_text TEXT NOT NULL,
     created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT ck_comment_text_not_blank
+        CHECK (length(regexp_replace(comment_text, '[[:space:]]', '', 'g')) > 0),
     CONSTRAINT fk_comment_review FOREIGN KEY (review_id)
         REFERENCES public.review(id) ON DELETE CASCADE,
     CONSTRAINT fk_comment_member FOREIGN KEY (member_id)
@@ -115,7 +119,11 @@ RETURNS SETOF public.review
 LANGUAGE SQL
 AS $$
     INSERT INTO public.review (member_id, product_id, rating, review_text)
-    VALUES (p_member_id, p_product_id, p_rating, p_review_text)
+    SELECT p_member_id, p_product_id, p_rating, btrim(p_review_text)
+    WHERE p_member_id > 0
+      AND p_product_id > 0
+      AND p_rating BETWEEN 1 AND 5
+      AND NULLIF(regexp_replace(p_review_text, '[[:space:]]', '', 'g'), '') IS NOT NULL
     RETURNING *;
 $$;
 
@@ -132,7 +140,12 @@ AS $$
     SET rating = p_rating,
         review_text = p_review_text,
         updated_at = CURRENT_TIMESTAMP
-    WHERE id = p_review_id AND member_id = p_member_id
+    WHERE id = p_review_id
+      AND member_id = p_member_id
+      AND p_review_id > 0
+      AND p_member_id > 0
+      AND p_rating BETWEEN 1 AND 5
+      AND NULLIF(regexp_replace(p_review_text, '[[:space:]]', '', 'g'), '') IS NOT NULL
     RETURNING *;
 $$;
 
@@ -184,14 +197,17 @@ RETURNS SETOF public.comment
 LANGUAGE SQL
 AS $$
     INSERT INTO public.comment (review_id, member_id, parent_comment_id, comment_text)
-    SELECT p_review_id, p_member_id, p_parent_comment_id, p_comment_text
-    WHERE p_parent_comment_id IS NULL
+    SELECT p_review_id, p_member_id, p_parent_comment_id, btrim(p_comment_text)
+    WHERE p_review_id > 0
+      AND p_member_id > 0
+      AND NULLIF(regexp_replace(p_comment_text, '[[:space:]]', '', 'g'), '') IS NOT NULL
+      AND (p_parent_comment_id IS NULL
        OR EXISTS (
            SELECT 1
            FROM public.comment AS parent
            WHERE parent.id = p_parent_comment_id
              AND parent.review_id = p_review_id
-       )
+       ))
     RETURNING *;
 $$;
 

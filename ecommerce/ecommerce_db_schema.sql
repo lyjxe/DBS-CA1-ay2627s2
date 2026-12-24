@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict xDRhwoqix6ejB40uMQGB5ZAOKkL312K9KAkuWvi49f6yxmWQbU0bYYvrYPzGxBe
+\restrict wFxlFnBzsNUzFIL0cOExHfUiEvADrrCCA1WAT1G7px0P9QADKn5eCkqLG69eiy8
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -33,7 +33,8 @@ CREATE TABLE public.comment (
     member_id integer NOT NULL,
     parent_comment_id integer,
     comment_text text NOT NULL,
-    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT ck_comment_text_not_blank CHECK ((length(regexp_replace(comment_text, '[[:space:]]'::text, ''::text, 'g'::text)) > 0))
 );
 
 
@@ -45,14 +46,17 @@ CREATE FUNCTION public.create_comment(p_review_id integer, p_member_id integer, 
     LANGUAGE sql
     AS $$
     INSERT INTO public.comment (review_id, member_id, parent_comment_id, comment_text)
-    SELECT p_review_id, p_member_id, p_parent_comment_id, p_comment_text
-    WHERE p_parent_comment_id IS NULL
+    SELECT p_review_id, p_member_id, p_parent_comment_id, btrim(p_comment_text)
+    WHERE p_review_id > 0
+      AND p_member_id > 0
+      AND NULLIF(regexp_replace(p_comment_text, '[[:space:]]', '', 'g'), '') IS NOT NULL
+      AND (p_parent_comment_id IS NULL
        OR EXISTS (
            SELECT 1
            FROM public.comment AS parent
            WHERE parent.id = p_parent_comment_id
              AND parent.review_id = p_review_id
-       )
+       ))
     RETURNING *;
 $$;
 
@@ -67,8 +71,9 @@ CREATE TABLE public.review (
     product_id integer NOT NULL,
     rating integer NOT NULL,
     review_text text NOT NULL,
-    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT ck_review_text_not_blank CHECK ((length(regexp_replace(review_text, '[[:space:]]'::text, ''::text, 'g'::text)) > 0)),
     CONSTRAINT review_rating_check CHECK (((rating >= 1) AND (rating <= 5)))
 );
 
@@ -81,7 +86,11 @@ CREATE FUNCTION public.create_review(p_member_id integer, p_product_id integer, 
     LANGUAGE sql
     AS $$
     INSERT INTO public.review (member_id, product_id, rating, review_text)
-    VALUES (p_member_id, p_product_id, p_rating, p_review_text)
+    SELECT p_member_id, p_product_id, p_rating, btrim(p_review_text)
+    WHERE p_member_id > 0
+      AND p_product_id > 0
+      AND p_rating BETWEEN 1 AND 5
+      AND NULLIF(regexp_replace(p_review_text, '[[:space:]]', '', 'g'), '') IS NOT NULL
     RETURNING *;
 $$;
 
@@ -277,7 +286,12 @@ CREATE FUNCTION public.update_review(p_review_id integer, p_member_id integer, p
     SET rating = p_rating,
         review_text = p_review_text,
         updated_at = CURRENT_TIMESTAMP
-    WHERE id = p_review_id AND member_id = p_member_id
+    WHERE id = p_review_id
+      AND member_id = p_member_id
+      AND p_review_id > 0
+      AND p_member_id > 0
+      AND p_rating BETWEEN 1 AND 5
+      AND NULLIF(regexp_replace(p_review_text, '[[:space:]]', '', 'g'), '') IS NOT NULL
     RETURNING *;
 $$;
 
@@ -699,5 +713,5 @@ ALTER TABLE ONLY public.sale_order
 -- PostgreSQL database dump complete
 --
 
-\unrestrict xDRhwoqix6ejB40uMQGB5ZAOKkL312K9KAkuWvi49f6yxmWQbU0bYYvrYPzGxBe
+\unrestrict wFxlFnBzsNUzFIL0cOExHfUiEvADrrCCA1WAT1G7px0P9QADKn5eCkqLG69eiy8
 
