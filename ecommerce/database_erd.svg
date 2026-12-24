@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1250" viewBox="0 0 1800 1250" role="img" aria-labelledby="title description">
+  <title id="title">HydroMax ecommerce database entity relationship diagram</title>
+  <desc id="description">Seven normalized tables for roles, members, products, orders, order items, reviews, and nested comments, with primary and foreign keys.</desc>
+  <defs>
+    <style>
+      .bg { fill: #f4f8fb; }
+      .title { font: 700 34px 'Segoe UI', Arial, sans-serif; fill: #12344a; }
+      .subtitle { font: 16px 'Segoe UI', Arial, sans-serif; fill: #506b7b; }
+      .entity { fill: #fff; stroke: #557488; stroke-width: 2; rx: 12; }
+      .entity-head { fill: #0c6174; rx: 12; }
+      .entity-head-text { font: 700 19px 'Segoe UI', Arial, sans-serif; fill: #fff; }
+      .field { font: 15px 'Segoe UI', Arial, sans-serif; fill: #19394c; }
+      .muted { font: 13px 'Segoe UI', Arial, sans-serif; fill: #617988; }
+      .key { font-weight: 700; fill: #0c6174; }
+      .relationship { fill: none; stroke: #7894a3; stroke-width: 2.2; }
+      .rel-label { font: 13px 'Segoe UI', Arial, sans-serif; fill: #426273; }
+      .legend { font: 14px 'Segoe UI', Arial, sans-serif; fill: #355466; }
+      .rule { stroke: #d8e5eb; stroke-width: 1; }
+    </style>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+      <path d="M0,0 L8,4.5 L0,9 Z" fill="#7894a3"/>
+    </marker>
+  </defs>
+  <rect class="bg" width="1800" height="1250"/>
+  <text class="title" x="60" y="58">HydroMax Ecommerce Database</text>
+  <text class="subtitle" x="60" y="88">Entity relationships, keys, and review/comment structure</text>
+
+  <!-- Relationships are drawn behind entities. An arrow points to the referenced parent row. -->
+  <path class="relationship" d="M410 210 H520" marker-end="url(#arrow)"/>
+  <text class="rel-label" x="426" y="198">many members / one role</text>
+
+  <path class="relationship" d="M690 345 V455 H235 V520" marker-end="url(#arrow)"/>
+  <text class="rel-label" x="305" y="442">member places orders</text>
+
+  <path class="relationship" d="M400 625 H530" marker-end="url(#arrow)"/>
+  <text class="rel-label" x="410" y="612">order has items</text>
+
+  <path class="relationship" d="M1390 350 V520" marker-end="url(#arrow)"/>
+  <text class="rel-label" x="1405" y="445">product reviewed</text>
+
+  <path class="relationship" d="M860 220 H1135 V600 H1260" marker-end="url(#arrow)"/>
+  <text class="rel-label" x="1000" y="204">member writes reviews</text>
+
+  <path class="relationship" d="M860 300 H1050 V930 H1190" marker-end="url(#arrow)"/>
+  <text class="rel-label" x="1060" y="820" transform="rotate(90 1060 820)">member writes comments</text>
+
+  <path class="relationship" d="M1470 780 V930 H1190" marker-end="url(#arrow)"/>
+  <text class="rel-label" x="1480" y="860" transform="rotate(90 1480 860)">review has comments</text>
+
+  <path class="relationship" d="M1190 980 H1240 V1180 H1190" marker-end="url(#arrow)"/>
+  <text class="rel-label" x="1260" y="1120">comment replies</text>
+
+  <path class="relationship" d="M900 625 H1190" marker-end="url(#arrow)"/>
+  <text class="rel-label" x="945" y="612">product appears in items</text>
+
+  <!-- member_role -->
+  <g transform="translate(60 130)">
+    <rect class="entity" width="350" height="215"/>
+    <rect class="entity-head" width="350" height="42"/>
+    <text class="entity-head-text" x="18" y="28">member_role</text>
+    <text class="field key" x="18" y="75">PK  id  SERIAL</text>
+    <line class="rule" x1="15" y1="91" x2="335" y2="91"/>
+    <text class="field" x="18" y="120">name  VARCHAR(25)</text>
+    <text class="muted" x="18" y="175">One role can be assigned to many members.</text>
+  </g>
+
+  <!-- member -->
+  <g transform="translate(520 110)">
+    <rect class="entity" width="340" height="280"/>
+    <rect class="entity-head" width="340" height="42"/>
+    <text class="entity-head-text" x="18" y="28">member</text>
+    <text class="field key" x="18" y="74">PK  id  SERIAL</text>
+    <text class="field" x="18" y="102">username  VARCHAR(50) UNIQUE</text>
+    <text class="field" x="18" y="130">email  VARCHAR(50) UNIQUE</text>
+    <text class="field" x="18" y="158">dob  DATE</text>
+    <text class="field" x="18" y="186">password  VARCHAR(255)</text>
+    <text class="field key" x="18" y="214">FK  role  → member_role.id</text>
+    <text class="field" x="18" y="242">gender  CHAR(1)</text>
+  </g>
+
+  <!-- product -->
+  <g transform="translate(1220 110)">
+    <rect class="entity" width="350" height="280"/>
+    <rect class="entity-head" width="350" height="42"/>
+    <text class="entity-head-text" x="18" y="28">product</text>
+    <text class="field key" x="18" y="74">PK  id  SERIAL</text>
+    <text class="field" x="18" y="102">name  VARCHAR(255)</text>
+    <text class="field" x="18" y="130">description  TEXT</text>
+    <text class="field" x="18" y="158">unit_price  NUMERIC</text>
+    <text class="field" x="18" y="186">stock_quantity  NUMERIC</text>
+    <text class="field" x="18" y="214">country, product_type</text>
+    <text class="field" x="18" y="242">image_url, manufactured_on</text>
+  </g>
+
+  <!-- sale_order -->
+  <g transform="translate(60 520)">
+    <rect class="entity" width="340" height="190"/>
+    <rect class="entity-head" width="340" height="42"/>
+    <text class="entity-head-text" x="18" y="28">sale_order</text>
+    <text class="field key" x="18" y="76">PK  id  SERIAL</text>
+    <text class="field key" x="18" y="108">FK  member_id  → member.id</text>
+    <text class="field" x="18" y="140">order_datetime  TIMESTAMP</text>
+    <text class="field" x="18" y="168">status  VARCHAR(10)</text>
+  </g>
+
+  <!-- sale_order_item -->
+  <g transform="translate(530 520)">
+    <rect class="entity" width="370" height="210"/>
+    <rect class="entity-head" width="370" height="42"/>
+    <text class="entity-head-text" x="18" y="28">sale_order_item</text>
+    <text class="field key" x="18" y="76">PK  id  SERIAL</text>
+    <text class="field key" x="18" y="108">FK  sale_order_id  → sale_order.id</text>
+    <text class="field key" x="18" y="140">FK  product_id  → product.id</text>
+    <text class="field" x="18" y="172">quantity  NUMERIC</text>
+  </g>
+
+  <!-- review -->
+  <g transform="translate(1260 520)">
+    <rect class="entity" width="370" height="260"/>
+    <rect class="entity-head" width="370" height="42"/>
+    <text class="entity-head-text" x="18" y="28">review</text>
+    <text class="field key" x="18" y="76">PK  id  SERIAL</text>
+    <text class="field key" x="18" y="108">FK  member_id  → member.id</text>
+    <text class="field key" x="18" y="140">FK  product_id  → product.id</text>
+    <text class="field" x="18" y="172">rating  INTEGER  CHECK 1–5</text>
+    <text class="field" x="18" y="204">review_text  TEXT</text>
+    <text class="field" x="18" y="236">created_at, updated_at</text>
+  </g>
+
+  <!-- comment -->
+  <g transform="translate(790 930)">
+    <rect class="entity" width="400" height="230"/>
+    <rect class="entity-head" width="400" height="42"/>
+    <text class="entity-head-text" x="18" y="28">comment</text>
+    <text class="field key" x="18" y="76">PK  id  SERIAL</text>
+    <text class="field key" x="18" y="108">FK  review_id  → review.id  ON DELETE CASCADE</text>
+    <text class="field key" x="18" y="140">FK  member_id  → member.id</text>
+    <text class="field key" x="18" y="172">FK  parent_comment_id  → comment.id</text>
+    <text class="field" x="18" y="204">comment_text, created_at</text>
+  </g>
+
+  <g transform="translate(60 790)">
+    <text class="legend" x="0" y="0"><tspan class="key">PK</tspan><tspan> primary key</tspan></text>
+    <text class="legend" x="0" y="27"><tspan class="key">FK</tspan><tspan> foreign key</tspan></text>
+    <text class="muted" x="0" y="68">Review deletion cascades to comments.</text>
+    <text class="muted" x="0" y="91">Deleting a parent comment leaves replies as top-level comments.</text>
+  </g>
+</svg>
