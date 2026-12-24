@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Edit review | HydroMax Shop</title>
+  <link rel="stylesheet" href="/review/review.css">
+</head>
+<body>
+  <nav class="navbar">
+    <a class="brand" href="/product/retrieve">HydroMax Shop</a>
+    <div class="nav-links">
+      <span>Welcome, <strong id="navUsername">Member</strong></span>
+      <a href="/review/retrieve/all">My reviews</a>
+      <button type="button" class="secondary" onclick="logout()">Log out</button>
+    </div>
+  </nav>
+  <main>
+    <h1>Edit review</h1>
+    <p class="subtitle">Only you can update your review.</p>
+    <form id="reviewForm" class="panel">
+      <label for="rating">Rating</label>
+      <select id="rating" required>
+        <option value="5">5 — Excellent</option>
+        <option value="4">4 — Good</option>
+        <option value="3">3 — Average</option>
+        <option value="2">2 — Below average</option>
+        <option value="1">1 — Poor</option>
+      </select>
+      <label for="reviewText">Your review</label>
+      <textarea id="reviewText" maxlength="5000" required></textarea>
+      <p id="message" class="message" aria-live="polite"></p>
+      <button type="submit">Save changes</button>
+      <a class="button secondary" href="/review/retrieve/all">Cancel</a>
+    </form>
+  </main>
+  <script src="/review/common.js"></script>
+  <script src="/review/update/script.js"></script>
+</body>
+</html>

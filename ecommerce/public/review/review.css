@@ -1,0 +1,75 @@
+:root {
+  color-scheme: light;
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: #173042;
+  background: #f2f7f8;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+a { color: #087e8b; }
+.navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem max(1.25rem, calc((100% - 960px) / 2));
+  background: #fff;
+  border-bottom: 1px solid #dce8eb;
+}
+.brand { color: #075b68; font-weight: 700; text-decoration: none; }
+.nav-links { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; }
+main { width: min(960px, calc(100% - 2rem)); margin: 2rem auto; }
+h1 { margin: 0 0 .4rem; color: #075b68; }
+.subtitle { color: #58717b; margin: 0 0 1.5rem; }
+.panel, .review-card {
+  background: #fff;
+  border: 1px solid #dce8eb;
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin: 1rem 0;
+  box-shadow: 0 4px 14px #1537440b;
+}
+label { display: block; margin: .85rem 0 .35rem; font-weight: 600; }
+input, select, textarea {
+  width: 100%;
+  padding: .7rem .8rem;
+  border: 1px solid #b9cdd2;
+  border-radius: 7px;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+}
+textarea { min-height: 110px; resize: vertical; }
+button, .button {
+  display: inline-block;
+  margin-top: 1rem;
+  padding: .65rem 1rem;
+  border: 0;
+  border-radius: 7px;
+  color: #fff;
+  background: #087e8b;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+button:hover, .button:hover { background: #066672; }
+.button.secondary { background: #57717c; }
+.button.danger, button.danger { background: #b64141; }
+.message { min-height: 1.3em; margin: .75rem 0; }
+.message.error { color: #b42318; }
+.message.success { color: #167044; }
+.review-title { display: flex; justify-content: space-between; gap: 1rem; }
+.muted { color: #58717b; font-size: .92rem; }
+.review-text { white-space: pre-wrap; line-height: 1.5; }
+.comment-list { padding-left: 1.25rem; }
+.comment-list li { margin: .55rem 0; }
+.actions { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.actions button, .actions .button { margin-top: .5rem; }
+.empty { padding: 1.5rem; text-align: center; color: #58717b; }
+@media (max-width: 560px) {
+  .navbar { align-items: flex-start; flex-direction: column; }
+  .nav-links { gap: .65rem; }
+  .review-title { flex-direction: column; gap: .25rem; }
+}
