@@ -1,0 +1,703 @@
+--
+-- PostgreSQL database dump
+--
+
+\restrict xDRhwoqix6ejB40uMQGB5ZAOKkL312K9KAkuWvi49f6yxmWQbU0bYYvrYPzGxBe
+
+-- Dumped from database version 18.6
+-- Dumped by pg_dump version 18.6
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET transaction_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+SET default_tablespace = '';
+
+SET default_table_access_method = heap;
+
+--
+-- Name: comment; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.comment (
+    id integer NOT NULL,
+    review_id integer NOT NULL,
+    member_id integer NOT NULL,
+    parent_comment_id integer,
+    comment_text text NOT NULL,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+);
+
+
+--
+-- Name: create_comment(integer, integer, integer, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.create_comment(p_review_id integer, p_member_id integer, p_parent_comment_id integer, p_comment_text text) RETURNS SETOF public.comment
+    LANGUAGE sql
+    AS $$
+    INSERT INTO public.comment (review_id, member_id, parent_comment_id, comment_text)
+    SELECT p_review_id, p_member_id, p_parent_comment_id, p_comment_text
+    WHERE p_parent_comment_id IS NULL
+       OR EXISTS (
+           SELECT 1
+           FROM public.comment AS parent
+           WHERE parent.id = p_parent_comment_id
+             AND parent.review_id = p_review_id
+       )
+    RETURNING *;
+$$;
+
+
+--
+-- Name: review; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.review (
+    id integer NOT NULL,
+    member_id integer NOT NULL,
+    product_id integer NOT NULL,
+    rating integer NOT NULL,
+    review_text text NOT NULL,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+    created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    CONSTRAINT review_rating_check CHECK (((rating >= 1) AND (rating <= 5)))
+);
+
+
+--
+-- Name: create_review(integer, integer, integer, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.create_review(p_member_id integer, p_product_id integer, p_rating integer, p_review_text text) RETURNS SETOF public.review
+    LANGUAGE sql
+    AS $$
+    INSERT INTO public.review (member_id, product_id, rating, review_text)
+    VALUES (p_member_id, p_product_id, p_rating, p_review_text)
+    RETURNING *;
+$$;
+
+
+--
+-- Name: delete_comment(integer, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.delete_comment(p_comment_id integer, p_member_id integer) RETURNS SETOF public.comment
+    LANGUAGE sql
+    AS $$
+    DELETE FROM public.comment
+    WHERE id = p_comment_id AND member_id = p_member_id
+    RETURNING *;
+$$;
+
+
+--
+-- Name: delete_review(integer, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.delete_review(p_review_id integer, p_member_id integer) RETURNS SETOF public.review
+    LANGUAGE sql
+    AS $$
+    DELETE FROM public.review
+    WHERE id = p_review_id AND member_id = p_member_id
+    RETURNING *;
+$$;
+
+
+--
+-- Name: get_comments(integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.get_comments(p_review_id integer) RETURNS SETOF public.comment
+    LANGUAGE sql STABLE
+    AS $$
+    SELECT *
+    FROM public.comment
+    WHERE review_id = p_review_id
+    ORDER BY created_at, id;
+$$;
+
+
+--
+-- Name: get_reviews(integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.get_reviews(p_member_id integer) RETURNS TABLE(id integer, member_id integer, product_id integer, rating integer, review_text text, created_at timestamp without time zone, updated_at timestamp without time zone, product_name character varying)
+    LANGUAGE sql STABLE
+    AS $$
+    SELECT r.id, r.member_id, r.product_id, r.rating, r.review_text,
+           r.created_at, r.updated_at, p.name
+    FROM public.review AS r
+    JOIN public.product AS p ON p.id = r.product_id
+    WHERE r.member_id = p_member_id
+    ORDER BY r.updated_at DESC, r.id DESC;
+$$;
+
+
+--
+-- Name: get_sale_order_summary(date, date, character varying, character, character varying, character varying, character varying, character varying, character varying); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.get_sale_order_summary(p_start_date date DEFAULT NULL::date, p_end_date date DEFAULT NULL::date, p_product_category character varying DEFAULT NULL::character varying, p_gender character DEFAULT NULL::bpchar, p_age_group character varying DEFAULT NULL::character varying, p_status character varying DEFAULT NULL::character varying, p_group_by character varying DEFAULT 'product_type'::character varying, p_sort_by character varying DEFAULT 'total_spending'::character varying, p_sort_direction character varying DEFAULT 'DESC'::character varying) RETURNS TABLE(group_dimension character varying, group_key character varying, group_name character varying, order_count bigint, member_count bigint, quantity_sold numeric, total_spending numeric, average_order_value numeric, latest_order_date timestamp without time zone, overall_order_count bigint, overall_member_count bigint, overall_total_spending numeric, overall_average_order_value numeric)
+    LANGUAGE sql STABLE
+    AS $$
+    WITH filtered_orders AS (
+        SELECT so.id AS order_id,
+               so.order_datetime AS order_date,
+               m.id AS member_id,
+               m.username AS customer_name,
+               m.gender,
+               DATE_PART('year', AGE(CURRENT_DATE, m.dob))::INTEGER AS age_years,
+               p.id AS product_id,
+               p.name AS product_name,
+               p.product_type,
+               soi.quantity,
+               p.unit_price,
+               soi.quantity * p.unit_price AS line_spending
+        FROM public.sale_order AS so
+        JOIN public.member AS m ON m.id = so.member_id
+        JOIN public.sale_order_item AS soi ON soi.sale_order_id = so.id
+        JOIN public.product AS p ON p.id = soi.product_id
+        WHERE (p_start_date IS NULL OR so.order_datetime >= p_start_date::TIMESTAMP)
+          AND (p_end_date IS NULL OR so.order_datetime < (p_end_date + 1)::TIMESTAMP)
+          AND (p_product_category IS NULL OR p.product_type = p_product_category)
+          AND (p_gender IS NULL OR m.gender = p_gender)
+          AND (p_age_group IS NULL OR
+               CASE
+                   WHEN DATE_PART('year', AGE(CURRENT_DATE, m.dob)) < 18 THEN 'under_18'
+                   WHEN DATE_PART('year', AGE(CURRENT_DATE, m.dob)) < 25 THEN '18_24'
+                   WHEN DATE_PART('year', AGE(CURRENT_DATE, m.dob)) < 35 THEN '25_34'
+                   WHEN DATE_PART('year', AGE(CURRENT_DATE, m.dob)) < 45 THEN '35_44'
+                   ELSE '45_plus'
+               END = p_age_group)
+          AND (p_status IS NULL OR so.status = p_status)
+    ),
+    labeled_orders AS (
+        SELECT filtered_orders.*,
+               CASE
+                   WHEN age_years < 18 THEN 'under_18'
+                   WHEN age_years < 25 THEN '18_24'
+                   WHEN age_years < 35 THEN '25_34'
+                   WHEN age_years < 45 THEN '35_44'
+                   ELSE '45_plus'
+               END AS member_age_group
+        FROM filtered_orders
+    ),
+    grouped AS (
+        SELECT
+            CASE p_group_by
+                WHEN 'product' THEN product_id::TEXT
+                WHEN 'member' THEN member_id::TEXT
+                WHEN 'gender' THEN gender::TEXT
+                WHEN 'age_group' THEN member_age_group
+                ELSE product_type
+            END AS group_key,
+            CASE p_group_by
+                WHEN 'product' THEN product_name
+                WHEN 'member' THEN customer_name
+                WHEN 'gender' THEN CASE gender WHEN 'M' THEN 'Male' WHEN 'F' THEN 'Female' ELSE 'Other' END
+                WHEN 'age_group' THEN member_age_group
+                ELSE product_type
+            END AS group_name,
+            COUNT(DISTINCT order_id) AS order_count,
+            COUNT(DISTINCT member_id) AS member_count,
+            SUM(quantity) AS quantity_sold,
+            SUM(line_spending) AS total_spending,
+            SUM(line_spending) / NULLIF(COUNT(DISTINCT order_id), 0) AS average_order_value,
+            MAX(order_date) AS latest_order_date
+        FROM labeled_orders
+        GROUP BY
+            CASE p_group_by
+                WHEN 'product' THEN product_id::TEXT
+                WHEN 'member' THEN member_id::TEXT
+                WHEN 'gender' THEN gender::TEXT
+                WHEN 'age_group' THEN member_age_group
+                ELSE product_type
+            END,
+            CASE p_group_by
+                WHEN 'product' THEN product_name
+                WHEN 'member' THEN customer_name
+                WHEN 'gender' THEN CASE gender WHEN 'M' THEN 'Male' WHEN 'F' THEN 'Female' ELSE 'Other' END
+                WHEN 'age_group' THEN member_age_group
+                ELSE product_type
+            END
+    ),
+    overall AS (
+        SELECT COUNT(DISTINCT order_id) AS order_count,
+               COUNT(DISTINCT member_id) AS member_count,
+               COALESCE(SUM(line_spending), 0) AS total_spending
+        FROM labeled_orders
+    )
+    SELECT p_group_by,
+           grouped.group_key,
+           grouped.group_name,
+           grouped.order_count,
+           grouped.member_count,
+           grouped.quantity_sold,
+           grouped.total_spending,
+           grouped.average_order_value,
+           grouped.latest_order_date,
+           overall.order_count,
+           overall.member_count,
+           overall.total_spending,
+           overall.total_spending / NULLIF(overall.order_count, 0)
+    FROM grouped
+    CROSS JOIN overall
+    ORDER BY
+        CASE WHEN p_sort_by = 'total_spending' AND UPPER(p_sort_direction) = 'DESC' THEN grouped.total_spending END DESC NULLS LAST,
+        CASE WHEN p_sort_by = 'total_spending' AND UPPER(p_sort_direction) = 'ASC' THEN grouped.total_spending END ASC NULLS LAST,
+        CASE WHEN p_sort_by = 'order_count' AND UPPER(p_sort_direction) = 'DESC' THEN grouped.order_count END DESC NULLS LAST,
+        CASE WHEN p_sort_by = 'order_count' AND UPPER(p_sort_direction) = 'ASC' THEN grouped.order_count END ASC NULLS LAST,
+        CASE WHEN p_sort_by = 'quantity_sold' AND UPPER(p_sort_direction) = 'DESC' THEN grouped.quantity_sold END DESC NULLS LAST,
+        CASE WHEN p_sort_by = 'quantity_sold' AND UPPER(p_sort_direction) = 'ASC' THEN grouped.quantity_sold END ASC NULLS LAST,
+        CASE WHEN p_sort_by = 'average_order_value' AND UPPER(p_sort_direction) = 'DESC' THEN grouped.average_order_value END DESC NULLS LAST,
+        CASE WHEN p_sort_by = 'average_order_value' AND UPPER(p_sort_direction) = 'ASC' THEN grouped.average_order_value END ASC NULLS LAST,
+        CASE WHEN p_sort_by = 'latest_order_date' AND UPPER(p_sort_direction) = 'DESC' THEN grouped.latest_order_date END DESC NULLS LAST,
+        CASE WHEN p_sort_by = 'latest_order_date' AND UPPER(p_sort_direction) = 'ASC' THEN grouped.latest_order_date END ASC NULLS LAST,
+        grouped.group_name ASC;
+$$;
+
+
+--
+-- Name: update_review(integer, integer, integer, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.update_review(p_review_id integer, p_member_id integer, p_rating integer, p_review_text text) RETURNS SETOF public.review
+    LANGUAGE sql
+    AS $$
+    UPDATE public.review
+    SET rating = p_rating,
+        review_text = p_review_text,
+        updated_at = CURRENT_TIMESTAMP
+    WHERE id = p_review_id AND member_id = p_member_id
+    RETURNING *;
+$$;
+
+
+--
+-- Name: comment_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.comment_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: comment_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.comment_id_seq OWNED BY public.comment.id;
+
+
+--
+-- Name: member; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.member (
+    id integer NOT NULL,
+    username character varying(50) NOT NULL,
+    email character varying(50) NOT NULL,
+    dob date NOT NULL,
+    password character varying(255) NOT NULL,
+    role integer NOT NULL,
+    gender character(1) NOT NULL
+);
+
+
+--
+-- Name: member_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.member_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: member_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.member_id_seq OWNED BY public.member.id;
+
+
+--
+-- Name: member_role; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.member_role (
+    id integer NOT NULL,
+    name character varying(25)
+);
+
+
+--
+-- Name: member_role_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.member_role_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: member_role_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.member_role_id_seq OWNED BY public.member_role.id;
+
+
+--
+-- Name: product; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.product (
+    id integer NOT NULL,
+    name character varying(255),
+    description text,
+    unit_price numeric NOT NULL,
+    stock_quantity numeric DEFAULT 0 NOT NULL,
+    country character varying(100),
+    product_type character varying(50),
+    image_url character varying(255) DEFAULT '/images/product.png'::character varying,
+    manufactured_on timestamp without time zone
+);
+
+
+--
+-- Name: product_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.product_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: product_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.product_id_seq OWNED BY public.product.id;
+
+
+--
+-- Name: review_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.review_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: review_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.review_id_seq OWNED BY public.review.id;
+
+
+--
+-- Name: sale_order; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.sale_order (
+    id integer NOT NULL,
+    member_id integer,
+    order_datetime timestamp without time zone NOT NULL,
+    status character varying(10)
+);
+
+
+--
+-- Name: sale_order_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.sale_order_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: sale_order_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.sale_order_id_seq OWNED BY public.sale_order.id;
+
+
+--
+-- Name: sale_order_item; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.sale_order_item (
+    id integer NOT NULL,
+    sale_order_id integer NOT NULL,
+    product_id integer NOT NULL,
+    quantity numeric NOT NULL
+);
+
+
+--
+-- Name: sale_order_item_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.sale_order_item_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: sale_order_item_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.sale_order_item_id_seq OWNED BY public.sale_order_item.id;
+
+
+--
+-- Name: comment id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.comment ALTER COLUMN id SET DEFAULT nextval('public.comment_id_seq'::regclass);
+
+
+--
+-- Name: member id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.member ALTER COLUMN id SET DEFAULT nextval('public.member_id_seq'::regclass);
+
+
+--
+-- Name: member_role id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.member_role ALTER COLUMN id SET DEFAULT nextval('public.member_role_id_seq'::regclass);
+
+
+--
+-- Name: product id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product ALTER COLUMN id SET DEFAULT nextval('public.product_id_seq'::regclass);
+
+
+--
+-- Name: review id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.review ALTER COLUMN id SET DEFAULT nextval('public.review_id_seq'::regclass);
+
+
+--
+-- Name: sale_order id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sale_order ALTER COLUMN id SET DEFAULT nextval('public.sale_order_id_seq'::regclass);
+
+
+--
+-- Name: sale_order_item id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sale_order_item ALTER COLUMN id SET DEFAULT nextval('public.sale_order_item_id_seq'::regclass);
+
+
+--
+-- Name: comment comment_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.comment
+    ADD CONSTRAINT comment_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: member member_email_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.member
+    ADD CONSTRAINT member_email_key UNIQUE (email);
+
+
+--
+-- Name: member member_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.member
+    ADD CONSTRAINT member_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: member_role member_role_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.member_role
+    ADD CONSTRAINT member_role_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: member member_username_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.member
+    ADD CONSTRAINT member_username_key UNIQUE (username);
+
+
+--
+-- Name: product product_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.product
+    ADD CONSTRAINT product_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: review review_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.review
+    ADD CONSTRAINT review_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: sale_order_item sale_order_item_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sale_order_item
+    ADD CONSTRAINT sale_order_item_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: sale_order sale_order_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sale_order
+    ADD CONSTRAINT sale_order_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: idx_comment_review_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_comment_review_id ON public.comment USING btree (review_id);
+
+
+--
+-- Name: idx_review_member_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_review_member_id ON public.review USING btree (member_id);
+
+
+--
+-- Name: comment comment_member_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.comment
+    ADD CONSTRAINT comment_member_id_fkey FOREIGN KEY (member_id) REFERENCES public.member(id);
+
+
+--
+-- Name: comment comment_parent_comment_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.comment
+    ADD CONSTRAINT comment_parent_comment_id_fkey FOREIGN KEY (parent_comment_id) REFERENCES public.comment(id) ON DELETE SET NULL;
+
+
+--
+-- Name: comment comment_review_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.comment
+    ADD CONSTRAINT comment_review_id_fkey FOREIGN KEY (review_id) REFERENCES public.review(id) ON DELETE CASCADE;
+
+
+--
+-- Name: member fk_member_role_id; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.member
+    ADD CONSTRAINT fk_member_role_id FOREIGN KEY (role) REFERENCES public.member_role(id);
+
+
+--
+-- Name: review fk_review_member; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.review
+    ADD CONSTRAINT fk_review_member FOREIGN KEY (member_id) REFERENCES public.member(id);
+
+
+--
+-- Name: review fk_review_product; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.review
+    ADD CONSTRAINT fk_review_product FOREIGN KEY (product_id) REFERENCES public.product(id);
+
+
+--
+-- Name: sale_order_item fk_sale_order_item_product; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sale_order_item
+    ADD CONSTRAINT fk_sale_order_item_product FOREIGN KEY (product_id) REFERENCES public.product(id);
+
+
+--
+-- Name: sale_order_item fk_sale_order_item_sale_order; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sale_order_item
+    ADD CONSTRAINT fk_sale_order_item_sale_order FOREIGN KEY (sale_order_id) REFERENCES public.sale_order(id);
+
+
+--
+-- Name: sale_order fk_sale_order_member; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sale_order
+    ADD CONSTRAINT fk_sale_order_member FOREIGN KEY (member_id) REFERENCES public.member(id);
+
+
+--
+-- PostgreSQL database dump complete
+--
+
+\unrestrict xDRhwoqix6ejB40uMQGB5ZAOKkL312K9KAkuWvi49f6yxmWQbU0bYYvrYPzGxBe
+
