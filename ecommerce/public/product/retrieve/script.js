@@ -12,26 +12,125 @@ document.addEventListener("DOMContentLoaded", () => {
   loadProducts();
 });
 
-// =============================================================
-// TODO: Implement this function to create a comment
-// This function should:
-// 1. Read the review ID and comment text from the form
-// 2. Send a POST request to /api/comment/create
-// 3. Display a success or error message
-// =============================================================
-function createComment(reviewId) {
-  // TODO: Students to implement this function
+const authenticatedRequest = async (url, options = {}) => {
+  const token = localStorage.getItem("token");
+  if (!token) {
+    window.location.href = "/auth/login";
+    throw new Error("Please sign in to continue.");
+  }
+  const response = await fetch(url, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+      ...(options.headers || {}),
+    },
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.success) {
+    throw new Error(data.message || "The request could not be completed.");
+  }
+  return data;
+};
+
+function toggleProductReviews(productId) {
+  const section = document.getElementById(`productReviews${productId}`);
+  if (!section) return;
+  if (!section.hidden) {
+    section.hidden = true;
+    return;
+  }
+  section.hidden = false;
+  if (section.dataset.loaded === "true") return;
+  loadProductReviews(productId, section);
 }
 
-// =============================================================
-// TODO: Implement this function to delete a comment
-// This function should:
-// 1. Read the comment ID from the form
-// 2. Send a DELETE request to /api/comment/delete
-// 3. Display a success or error message
-// =============================================================
-function deleteComment(commentId) {
-  // TODO: Students to implement this function
+async function loadProductReviews(productId, section) {
+  section.replaceChildren(document.createTextNode("Loading reviews…"));
+  try {
+    const data = await authenticatedRequest(`/api/product/retrieve/${productId}`);
+    section.replaceChildren();
+    section.dataset.loaded = "true";
+    if (data.reviews.length === 0) {
+      section.appendChild(document.createTextNode("No reviews yet. Be the first to write one."));
+      return;
+    }
+    for (const review of data.reviews) {
+      const article = document.createElement("article");
+      article.className = "product-review";
+      const title = document.createElement("strong");
+      title.textContent = `${review.rating} / 5 stars · ${review.memberUsername}`;
+      const text = document.createElement("p");
+      text.textContent = review.reviewText;
+      article.append(title, text);
+
+      const commentList = document.createElement("ul");
+      commentList.id = `reviewComments${review.id}`;
+      article.appendChild(commentList);
+      await loadReviewComments(review.id, commentList);
+
+      const form = document.createElement("form");
+      const input = document.createElement("textarea");
+      input.id = `commentInput${review.id}`;
+      input.required = true;
+      input.maxLength = 2000;
+      input.placeholder = "Add a comment";
+      const button = document.createElement("button");
+      button.type = "submit";
+      button.textContent = "Comment";
+      form.append(input, button);
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        button.disabled = true;
+        try {
+          await authenticatedRequest("/api/comment/create", {
+            method: "POST",
+            body: JSON.stringify({ reviewId: review.id, commentText: input.value }),
+          });
+          input.value = "";
+          await loadReviewComments(review.id, commentList);
+        } catch (err) {
+          showError(err.message);
+        } finally {
+          button.disabled = false;
+        }
+      });
+      article.appendChild(form);
+      section.appendChild(article);
+    }
+  } catch (err) {
+    section.replaceChildren(document.createTextNode(err.message));
+  }
+}
+
+async function loadReviewComments(reviewId, list) {
+  const data = await authenticatedRequest(`/api/comment/review/${reviewId}`);
+  list.replaceChildren();
+  if (data.comments.length === 0) {
+    const empty = document.createElement("li");
+    empty.textContent = "No comments yet.";
+    list.appendChild(empty);
+    return;
+  }
+  data.comments.forEach((comment) => {
+    const item = document.createElement("li");
+    item.appendChild(document.createTextNode(`Member ${comment.memberId}: ${comment.commentText} `));
+    if (String(comment.memberId) === localStorage.getItem("memberId")) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = "Delete";
+      button.addEventListener("click", async () => {
+        try {
+          await authenticatedRequest(`/api/comment/delete/${comment.id}`, { method: "DELETE" });
+          await loadReviewComments(reviewId, list);
+        } catch (err) {
+          showError(err.message);
+        }
+      });
+      item.appendChild(button);
+    }
+    list.appendChild(item);
+  });
 }
 
 async function loadProducts() {
@@ -88,6 +187,8 @@ function renderProducts(products) {
           <button class="btn-review" onclick="goToReview(${p.id}, '${encodeURIComponent(p.name)}')">
             ✍️ Write a Review
           </button>
+          <button class="btn-review" type="button" onclick="toggleProductReviews(${p.id})">Reviews &amp; Comments</button>
+          <section class="product-reviews" id="productReviews${p.id}" hidden></section>
         </div>
       </div>`;
   }).join("");

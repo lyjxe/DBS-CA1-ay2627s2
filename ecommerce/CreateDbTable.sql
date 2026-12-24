@@ -148,15 +148,29 @@ AS $$
     RETURNING *;
 $$;
 
+-- Its row shape includes product_name, so remove any earlier version before recreating it.
+DROP FUNCTION IF EXISTS public.get_reviews(INTEGER);
+
 CREATE OR REPLACE FUNCTION public.get_reviews(p_member_id INTEGER)
-RETURNS SETOF public.review
+RETURNS TABLE (
+    id INTEGER,
+    member_id INTEGER,
+    product_id INTEGER,
+    rating INTEGER,
+    review_text TEXT,
+    created_at TIMESTAMP WITHOUT TIME ZONE,
+    updated_at TIMESTAMP WITHOUT TIME ZONE,
+    product_name CHARACTER VARYING(255)
+)
 LANGUAGE SQL
 STABLE
 AS $$
-    SELECT *
-    FROM public.review
-    WHERE member_id = p_member_id
-    ORDER BY updated_at DESC, id DESC;
+    SELECT r.id, r.member_id, r.product_id, r.rating, r.review_text,
+           r.created_at, r.updated_at, p.name
+    FROM public.review AS r
+    JOIN public.product AS p ON p.id = r.product_id
+    WHERE r.member_id = p_member_id
+    ORDER BY r.updated_at DESC, r.id DESC;
 $$;
 
 -- Comment database functions

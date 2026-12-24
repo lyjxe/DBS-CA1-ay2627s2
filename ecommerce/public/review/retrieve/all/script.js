@@ -36,7 +36,10 @@ const makeReviewCard = async (review) => {
   card.className = "review-card";
   const heading = document.createElement("div");
   heading.className = "review-title";
-  heading.appendChild(makeReviewElement("h2", `${review.rating} / 5 stars`));
+  heading.appendChild(makeReviewElement(
+    "h2",
+    `${review.productName || `Product ${review.productId}`} · ${review.rating} / 5 stars`
+  ));
   heading.appendChild(makeReviewElement("span", `Updated ${dateLabel(review.updatedAt)}`, "muted"));
   card.appendChild(heading);
   card.appendChild(makeReviewElement("p", review.reviewText, "review-text"));
