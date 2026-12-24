@@ -104,33 +104,7 @@ async function loadProductReviews(productId, section) {
 }
 
 async function loadReviewComments(reviewId, list) {
-  const data = await authenticatedRequest(`/api/comment/review/${reviewId}`);
-  list.replaceChildren();
-  if (data.comments.length === 0) {
-    const empty = document.createElement("li");
-    empty.textContent = "No comments yet.";
-    list.appendChild(empty);
-    return;
-  }
-  data.comments.forEach((comment) => {
-    const item = document.createElement("li");
-    item.appendChild(document.createTextNode(`Member ${comment.memberId}: ${comment.commentText} `));
-    if (String(comment.memberId) === localStorage.getItem("memberId")) {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = "Delete";
-      button.addEventListener("click", async () => {
-        try {
-          await authenticatedRequest(`/api/comment/delete/${comment.id}`, { method: "DELETE" });
-          await loadReviewComments(reviewId, list);
-        } catch (err) {
-          showError(err.message);
-        }
-      });
-      item.appendChild(button);
-    }
-    list.appendChild(item);
-  });
+  await loadCommentTree(reviewId, list);
 }
 
 async function loadProducts() {

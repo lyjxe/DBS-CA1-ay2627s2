@@ -31,9 +31,18 @@ const createComment = async (req, res) => {
       parentCommentId,
       commentText
     );
+    if (!comment) {
+      return res.status(400).json({
+        success: false,
+        message: "A reply must belong to the same review as its parent comment.",
+      });
+    }
     return res.status(201).json({ success: true, comment });
   } catch (err) {
     console.error(err);
+    if (err.code === "23503") {
+      return res.status(404).json({ success: false, message: "Review or parent comment not found." });
+    }
     return res.status(500).json({ success: false, message: "Could not create comment." });
   }
 };

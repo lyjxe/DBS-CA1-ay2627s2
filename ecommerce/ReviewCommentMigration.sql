@@ -103,7 +103,14 @@ RETURNS SETOF public.comment
 LANGUAGE SQL
 AS $$
     INSERT INTO public.comment (review_id, member_id, parent_comment_id, comment_text)
-    VALUES (p_review_id, p_member_id, p_parent_comment_id, p_comment_text)
+    SELECT p_review_id, p_member_id, p_parent_comment_id, p_comment_text
+    WHERE p_parent_comment_id IS NULL
+       OR EXISTS (
+           SELECT 1
+           FROM public.comment AS parent
+           WHERE parent.id = p_parent_comment_id
+             AND parent.review_id = p_review_id
+       )
     RETURNING *;
 $$;
 

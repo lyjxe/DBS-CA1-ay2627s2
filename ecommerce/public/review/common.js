@@ -34,6 +34,98 @@ const makeReviewElement = (tag, text, className) => {
   return element;
 };
 
+const loadCommentTree = async (reviewId, list) => {
+  const data = await reviewApi(`/api/comment/review/${reviewId}`);
+  list.replaceChildren();
+  if (data.comments.length === 0) {
+    list.appendChild(makeReviewElement("li", "No comments yet.", "muted"));
+    return;
+  }
+
+  const childrenByParent = new Map();
+  data.comments.forEach((comment) => {
+    const parentKey = comment.parentCommentId == null ? "root" : String(comment.parentCommentId);
+    const siblings = childrenByParent.get(parentKey) || [];
+    siblings.push(comment);
+    childrenByParent.set(parentKey, siblings);
+  });
+
+  const renderBranch = (parentId, parentList) => {
+    const parentKey = parentId == null ? "root" : String(parentId);
+    (childrenByParent.get(parentKey) || []).forEach((comment) => {
+      const item = document.createElement("li");
+      item.appendChild(makeReviewElement("span", `Member ${comment.memberId}: ${comment.commentText}`));
+
+      const actions = document.createElement("div");
+      actions.className = "actions";
+      const replyButton = document.createElement("button");
+      replyButton.type = "button";
+      replyButton.className = "secondary";
+      replyButton.textContent = "Reply";
+      const replyForm = document.createElement("form");
+      replyForm.hidden = true;
+      const replyText = document.createElement("textarea");
+      replyText.required = true;
+      replyText.maxLength = 2000;
+      replyText.setAttribute("aria-label", "Reply text");
+      const submitReply = document.createElement("button");
+      submitReply.type = "submit";
+      submitReply.textContent = "Post reply";
+      replyForm.append(replyText, submitReply);
+      replyButton.addEventListener("click", () => {
+        replyForm.hidden = !replyForm.hidden;
+        if (!replyForm.hidden) replyText.focus();
+      });
+      replyForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        submitReply.disabled = true;
+        try {
+          await reviewApi("/api/comment/create", {
+            method: "POST",
+            body: JSON.stringify({
+              reviewId,
+              parentCommentId: comment.id,
+              commentText: replyText.value,
+            }),
+          });
+          await loadCommentTree(reviewId, list);
+        } catch (error) {
+          setReviewMessage(error.message, true);
+          submitReply.disabled = false;
+        }
+      });
+      actions.append(replyButton);
+
+      if (String(comment.memberId) === localStorage.getItem("memberId")) {
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "danger";
+        remove.textContent = "Delete";
+        remove.addEventListener("click", async () => {
+          try {
+            await reviewApi(`/api/comment/delete/${comment.id}`, { method: "DELETE" });
+            await loadCommentTree(reviewId, list);
+          } catch (error) {
+            setReviewMessage(error.message, true);
+          }
+        });
+        actions.appendChild(remove);
+      }
+
+      item.append(actions, replyForm);
+      const replies = childrenByParent.get(String(comment.id));
+      if (replies && replies.length) {
+        const nestedList = document.createElement("ul");
+        item.appendChild(nestedList);
+        renderBranch(comment.id, nestedList);
+      }
+      parentList.appendChild(item);
+    });
+  };
+
+  renderBranch(null, list);
+};
+
 document.addEventListener("DOMContentLoaded", () => {
   const username = localStorage.getItem("username");
   const name = document.getElementById("navUsername");

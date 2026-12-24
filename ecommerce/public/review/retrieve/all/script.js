@@ -1,34 +1,7 @@
 const dateLabel = (value) => new Date(value).toLocaleString();
 
 const loadComments = async (review, list) => {
-  const data = await reviewApi(`/api/comment/review/${review.id}`);
-  list.replaceChildren();
-  if (data.comments.length === 0) {
-    list.appendChild(makeReviewElement("li", "No comments yet.", "muted"));
-    return;
-  }
-
-  data.comments.forEach((comment) => {
-    const item = document.createElement("li");
-    item.appendChild(makeReviewElement("span", comment.commentText));
-    if (String(comment.memberId) === localStorage.getItem("memberId")) {
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "danger";
-      remove.textContent = "Delete";
-      remove.addEventListener("click", async () => {
-        try {
-          await reviewApi(`/api/comment/delete/${comment.id}`, { method: "DELETE" });
-          await loadComments(review, list);
-          setReviewMessage("Comment deleted.");
-        } catch (err) {
-          setReviewMessage(err.message, true);
-        }
-      });
-      item.appendChild(remove);
-    }
-    list.appendChild(item);
-  });
+  await loadCommentTree(review.id, list);
 };
 
 const makeReviewCard = async (review) => {
