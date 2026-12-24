@@ -1,0 +1,133 @@
+-- Apply after restoring ecommerce_db_restore.sql to add the review/comment feature.
+-- This migration preserves existing member, product, order, and review data.
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS public.review (
+    id SERIAL PRIMARY KEY,
+    member_id INTEGER NOT NULL REFERENCES public.member(id),
+    product_id INTEGER NOT NULL REFERENCES public.product(id),
+    rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    review_text TEXT NOT NULL,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+ALTER TABLE public.review
+    ADD COLUMN IF NOT EXISTS created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP;
+
+CREATE TABLE IF NOT EXISTS public.comment (
+    id SERIAL PRIMARY KEY,
+    review_id INTEGER NOT NULL REFERENCES public.review(id) ON DELETE CASCADE,
+    member_id INTEGER NOT NULL REFERENCES public.member(id),
+    parent_comment_id INTEGER REFERENCES public.comment(id) ON DELETE SET NULL,
+    comment_text TEXT NOT NULL,
+    created_at TIMESTAMP WITHOUT TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_review_member_id ON public.review(member_id);
+CREATE INDEX IF NOT EXISTS idx_comment_review_id ON public.comment(review_id);
+
+CREATE OR REPLACE FUNCTION public.create_review(
+    p_member_id INTEGER,
+    p_product_id INTEGER,
+    p_rating INTEGER,
+    p_review_text TEXT
+)
+RETURNS SETOF public.review
+LANGUAGE SQL
+AS $$
+    INSERT INTO public.review (member_id, product_id, rating, review_text)
+    VALUES (p_member_id, p_product_id, p_rating, p_review_text)
+    RETURNING *;
+$$;
+
+CREATE OR REPLACE FUNCTION public.update_review(
+    p_review_id INTEGER,
+    p_member_id INTEGER,
+    p_rating INTEGER,
+    p_review_text TEXT
+)
+RETURNS SETOF public.review
+LANGUAGE SQL
+AS $$
+    UPDATE public.review
+    SET rating = p_rating,
+        review_text = p_review_text,
+        updated_at = CURRENT_TIMESTAMP
+    WHERE id = p_review_id AND member_id = p_member_id
+    RETURNING *;
+$$;
+
+CREATE OR REPLACE FUNCTION public.delete_review(
+    p_review_id INTEGER,
+    p_member_id INTEGER
+)
+RETURNS SETOF public.review
+LANGUAGE SQL
+AS $$
+    DELETE FROM public.review
+    WHERE id = p_review_id AND member_id = p_member_id
+    RETURNING *;
+$$;
+
+DROP FUNCTION IF EXISTS public.get_reviews(INTEGER);
+CREATE FUNCTION public.get_reviews(p_member_id INTEGER)
+RETURNS TABLE (
+    id INTEGER,
+    member_id INTEGER,
+    product_id INTEGER,
+    rating INTEGER,
+    review_text TEXT,
+    created_at TIMESTAMP WITHOUT TIME ZONE,
+    updated_at TIMESTAMP WITHOUT TIME ZONE,
+    product_name CHARACTER VARYING(255)
+)
+LANGUAGE SQL
+STABLE
+AS $$
+    SELECT r.id, r.member_id, r.product_id, r.rating, r.review_text,
+           r.created_at, r.updated_at, p.name
+    FROM public.review AS r
+    JOIN public.product AS p ON p.id = r.product_id
+    WHERE r.member_id = p_member_id
+    ORDER BY r.updated_at DESC, r.id DESC;
+$$;
+
+CREATE OR REPLACE FUNCTION public.create_comment(
+    p_review_id INTEGER,
+    p_member_id INTEGER,
+    p_parent_comment_id INTEGER,
+    p_comment_text TEXT
+)
+RETURNS SETOF public.comment
+LANGUAGE SQL
+AS $$
+    INSERT INTO public.comment (review_id, member_id, parent_comment_id, comment_text)
+    VALUES (p_review_id, p_member_id, p_parent_comment_id, p_comment_text)
+    RETURNING *;
+$$;
+
+CREATE OR REPLACE FUNCTION public.get_comments(p_review_id INTEGER)
+RETURNS SETOF public.comment
+LANGUAGE SQL
+STABLE
+AS $$
+    SELECT *
+    FROM public.comment
+    WHERE review_id = p_review_id
+    ORDER BY created_at, id;
+$$;
+
+CREATE OR REPLACE FUNCTION public.delete_comment(
+    p_comment_id INTEGER,
+    p_member_id INTEGER
+)
+RETURNS SETOF public.comment
+LANGUAGE SQL
+AS $$
+    DELETE FROM public.comment
+    WHERE id = p_comment_id AND member_id = p_member_id
+    RETURNING *;
+$$;
+
+COMMIT;
