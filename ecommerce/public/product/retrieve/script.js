@@ -130,42 +130,80 @@ function renderProducts(products) {
   const countEl = document.getElementById("productCount");
 
   countEl.textContent = `Showing ${products.length} product${products.length !== 1 ? "s" : ""}`;
+  grid.replaceChildren();
 
   if (products.length === 0) {
-    grid.innerHTML = `
-      <div class="no-results">
-        <div class="no-results-icon">🔍</div>
-        <h3>No products found</h3>
-        <p>Try adjusting your search or filter.</p>
-      </div>`;
+    const emptyState = document.createElement("div");
+    emptyState.className = "no-results";
+    const icon = document.createElement("div");
+    icon.className = "no-results-icon";
+    icon.textContent = "🔍";
+    const title = document.createElement("h3");
+    title.textContent = "No products found";
+    const guidance = document.createElement("p");
+    guidance.textContent = "Try adjusting your search or filter.";
+    emptyState.append(icon, title, guidance);
+    grid.appendChild(emptyState);
     return;
   }
 
-  grid.innerHTML = products.map((p) => {
+  products.forEach((p) => {
     const stockClass = p.stockQuantity === 0 ? "out" : p.stockQuantity < 20 ? "low" : "";
     const stockLabel = p.stockQuantity === 0 ? "Out of Stock" : `${p.stockQuantity} in stock`;
-    return `
-      <div class="product-card">
-        <div class="product-image-wrapper">
-          <div class="product-image-placeholder">🍶</div>
-          <span class="product-type-badge">${p.productType || "Bottle"}</span>
-        </div>
-        <div class="product-body">
-          <div class="product-name">${p.name}</div>
-          <div class="product-description">${p.description || "No description available."}</div>
-          <div class="product-country">🌏 Made in ${p.country || "N/A"}</div>
-          <div class="product-meta">
-            <span class="product-price">S$${parseFloat(p.unitPrice).toFixed(2)}</span>
-            <span class="product-stock ${stockClass}">${stockLabel}</span>
-          </div>
-          <button class="btn-review" onclick="goToReview(${p.id}, '${encodeURIComponent(p.name)}')">
-            ✍️ Write a Review
-          </button>
-          <button class="btn-review" type="button" onclick="toggleProductReviews(${p.id})">Reviews &amp; Comments</button>
-          <section class="product-reviews" id="productReviews${p.id}" hidden></section>
-        </div>
-      </div>`;
-  }).join("");
+    const card = document.createElement("div");
+    card.className = "product-card";
+
+    const imageWrapper = document.createElement("div");
+    imageWrapper.className = "product-image-wrapper";
+    const imagePlaceholder = document.createElement("div");
+    imagePlaceholder.className = "product-image-placeholder";
+    imagePlaceholder.textContent = "🍶";
+    const typeBadge = document.createElement("span");
+    typeBadge.className = "product-type-badge";
+    typeBadge.textContent = p.productType || "Bottle";
+    imageWrapper.append(imagePlaceholder, typeBadge);
+
+    const body = document.createElement("div");
+    body.className = "product-body";
+    const name = document.createElement("div");
+    name.className = "product-name";
+    name.textContent = p.name;
+    const description = document.createElement("div");
+    description.className = "product-description";
+    description.textContent = p.description || "No description available.";
+    const country = document.createElement("div");
+    country.className = "product-country";
+    country.textContent = `🌏 Made in ${p.country || "N/A"}`;
+
+    const meta = document.createElement("div");
+    meta.className = "product-meta";
+    const price = document.createElement("span");
+    price.className = "product-price";
+    price.textContent = `S$${parseFloat(p.unitPrice).toFixed(2)}`;
+    const stock = document.createElement("span");
+    stock.className = `product-stock ${stockClass}`.trim();
+    stock.textContent = stockLabel;
+    meta.append(price, stock);
+
+    const writeReview = document.createElement("button");
+    writeReview.type = "button";
+    writeReview.className = "btn-review";
+    writeReview.textContent = "✍️ Write a Review";
+    writeReview.addEventListener("click", () => goToReview(p.id, p.name));
+    const showReviews = document.createElement("button");
+    showReviews.type = "button";
+    showReviews.className = "btn-review";
+    showReviews.textContent = "Reviews & Comments";
+    showReviews.addEventListener("click", () => toggleProductReviews(p.id));
+    const reviews = document.createElement("section");
+    reviews.className = "product-reviews";
+    reviews.id = `productReviews${p.id}`;
+    reviews.hidden = true;
+
+    body.append(name, description, country, meta, writeReview, showReviews, reviews);
+    card.append(imageWrapper, body);
+    grid.appendChild(card);
+  });
 }
 
 function filterProducts() {
@@ -190,7 +228,7 @@ function filterProducts() {
 
 function goToReview(productId, productName) {
   localStorage.setItem("selectedProductId", productId);
-  localStorage.setItem("selectedProductName", decodeURIComponent(productName));
+  localStorage.setItem("selectedProductName", productName);
   window.location.href = "/review/create";
 }
 
