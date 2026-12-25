@@ -26,16 +26,30 @@ The app uses `http://localhost:3000` by default. It reads the database connectio
 
 ## Prepare the database
 
-Choose one setup method. Both expect an empty database named `ecommerce`.
+Choose one setup method. Each method expects an empty database named `ecommerce`.
 
 ### Restore the included database backup
 
-Create the database, then restore the custom-format backup included in this folder:
+Create the database, then restore the project-ready custom-format backup included in this folder. It contains the assignment restore data, CA1 functions, and demonstration reviews/comments:
 
 ```powershell
 createdb -U postgres ecommerce
 pg_restore -U postgres --no-owner --no-privileges -d ecommerce .\ecommerce_db_restore.backup
 ```
+
+### Apply CA1 features to the original assignment restore
+
+The supplied `ecommerce_db_restore.sql` is a PostgreSQL custom-format archive despite its `.sql` extension. From this repository's `ecommerce` folder, restore it and install the CA1 functions and demonstration review/comment rows:
+
+```powershell
+createdb -U postgres ecommerce
+pg_restore -U postgres --no-owner --no-privileges -d ecommerce ..\..\ecommerce_db_restore.sql
+psql -U postgres -d ecommerce -v ON_ERROR_STOP=1 -f .\ReviewCommentMigration.sql
+psql -U postgres -d ecommerce -v ON_ERROR_STOP=1 -f .\SalesSummaryFunction.sql
+psql -U postgres -d ecommerce -v ON_ERROR_STOP=1 -f .\SeedReviewCommentData.sql
+```
+
+The review/comment seed script expects the original assignment member and product IDs. It should only be run once on a database that has not already been seeded with review/comment rows.
 
 ### Build a clean sample database
 
@@ -61,6 +75,6 @@ For the clean sample database created from `CreateDbTable.sql` and `SeedData.sql
 - Review and comment pages are under `/review`; the sales dashboard is at `/admin/dashboard/salesOrderSummary`
 - The administrator sales summary API is protected by token and administrator-role checks
 
-`ReviewCommentMigration.sql` adds the review/comment schema and functions to the original restored project database without rebuilding its existing tables. `SalesSummaryFunction.sql` installs the administrator summary function on its own. `ecommerce_db_schema.sql` is the readable schema and function export; `database_erd.svg` is the database relationship diagram.
+`ReviewCommentMigration.sql` adds the review/comment schema and functions to the original restored project database without rebuilding its existing tables. `SalesSummaryFunction.sql` installs the administrator summary function on its own. `SeedReviewCommentData.sql` adds demonstration review/comment rows to the original assignment restore. `ecommerce_db_schema.sql` is the readable schema and function export; `database_erd.svg` is the database relationship diagram.
 
 See [DEMONSTRATION.md](DEMONSTRATION.md) for a repeatable member, comment, and administrator walkthrough, including the pgAdmin function queries and suggested interview points.

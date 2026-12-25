@@ -1,5 +1,5 @@
--- Apply after restoring ecommerce_db_restore.sql to add the review/comment feature.
--- This migration preserves existing member, product, order, and review data.
+-- Apply after restoring the supplied assignment archive to add the review/comment feature.
+-- This migration keeps the restored member, product, and order tables intact.
 BEGIN;
 
 CREATE TABLE IF NOT EXISTS public.review (

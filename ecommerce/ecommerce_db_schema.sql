@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict wFxlFnBzsNUzFIL0cOExHfUiEvADrrCCA1WAT1G7px0P9QADKn5eCkqLG69eiy8
+\restrict LRgnWRTn8rencSabOKOLChAHYhO3DHC2AYZqFrqxTrrfJPqWZOBfmfde0MVNdnG
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -71,8 +71,8 @@ CREATE TABLE public.review (
     product_id integer NOT NULL,
     rating integer NOT NULL,
     review_text text NOT NULL,
-    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     CONSTRAINT ck_review_text_not_blank CHECK ((length(regexp_replace(review_text, '[[:space:]]'::text, ''::text, 'g'::text)) > 0)),
     CONSTRAINT review_rating_check CHECK (((rating >= 1) AND (rating <= 5)))
 );
@@ -670,22 +670,6 @@ ALTER TABLE ONLY public.member
 
 
 --
--- Name: review fk_review_member; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.review
-    ADD CONSTRAINT fk_review_member FOREIGN KEY (member_id) REFERENCES public.member(id);
-
-
---
--- Name: review fk_review_product; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.review
-    ADD CONSTRAINT fk_review_product FOREIGN KEY (product_id) REFERENCES public.product(id);
-
-
---
 -- Name: sale_order_item fk_sale_order_item_product; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -710,8 +694,24 @@ ALTER TABLE ONLY public.sale_order
 
 
 --
+-- Name: review review_member_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.review
+    ADD CONSTRAINT review_member_id_fkey FOREIGN KEY (member_id) REFERENCES public.member(id);
+
+
+--
+-- Name: review review_product_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.review
+    ADD CONSTRAINT review_product_id_fkey FOREIGN KEY (product_id) REFERENCES public.product(id);
+
+
+--
 -- PostgreSQL database dump complete
 --
 
-\unrestrict wFxlFnBzsNUzFIL0cOExHfUiEvADrrCCA1WAT1G7px0P9QADKn5eCkqLG69eiy8
+\unrestrict LRgnWRTn8rencSabOKOLChAHYhO3DHC2AYZqFrqxTrrfJPqWZOBfmfde0MVNdnG
 
