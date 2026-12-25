@@ -62,3 +62,5 @@ For the clean sample database created from `CreateDbTable.sql` and `SeedData.sql
 - The administrator sales summary API is protected by token and administrator-role checks
 
 `ReviewCommentMigration.sql` adds the review/comment schema and functions to the original restored project database without rebuilding its existing tables. `SalesSummaryFunction.sql` installs the administrator summary function on its own. `ecommerce_db_schema.sql` is the readable schema and function export; `database_erd.svg` is the database relationship diagram.
+
+See [DEMONSTRATION.md](DEMONSTRATION.md) for a repeatable member, comment, and administrator walkthrough, including the pgAdmin function queries and suggested interview points.
