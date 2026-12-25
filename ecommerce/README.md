@@ -51,7 +51,7 @@ psql -U postgres -d ecommerce -f .\SeedData.sql
 
 ## Local demonstration accounts
 
-The sample data uses `Password1!` for its seeded accounts. Use `admin` to demonstrate the administrator dashboard, or `johnsmith` to demonstrate member review and comment features. These credentials are only for the local sample database.
+For the clean sample database created from `CreateDbTable.sql` and `SeedData.sql`, all seeded accounts use `Password1!`. With that setup, use `admin` to demonstrate the administrator dashboard, or `johnsmith` to demonstrate member review and comment features. These credentials are only for the local sample database.
 
 ## CA1 features
 
