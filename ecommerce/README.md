@@ -90,3 +90,5 @@ See [DEMONSTRATION.md](DEMONSTRATION.md) for a repeatable member, comment, and a
 See [CA1_EVIDENCE_CHECKLIST.md](CA1_EVIDENCE_CHECKLIST.md) for the rubric-to-evidence map and the remaining Lucidchart and pgAdmin screenshot steps for the individual report.
 
 The final plain SQL schema export, including the database routines, is [`functions_&_stored_procedures.sql`](functions_&_stored_procedures.sql). Refresh it from the final database before the final commit.
+
+After the report PDF and declaration form are ready, run `package_ca1_submission.ps1` from the repository root to create the source ZIP, database ZIP, and combined submission ZIP. The script requires the final code to be committed and pushed, excludes `node_modules`, and refuses to overwrite existing output files. Supply the exact module class, student ID, student name, report PDF path, declaration form path, and an output directory.

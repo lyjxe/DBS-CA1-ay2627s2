@@ -56,3 +56,4 @@ The brief lists a 4 January 2027, 12:00 pm deadline. The student's target is to 
 - Include the completed academic integrity declaration form from BrightSpace.
 - Put the report PDF, source ZIP, database ZIP, and declaration form into one ZIP named `ModuleClass-YourStudentID-YourName_CA1.zip`.
 - Open the final ZIP and check that all four required deliverables are present and readable before uploading to BrightSpace.
+- [`package_ca1_submission.ps1`](../package_ca1_submission.ps1) assembles these three ZIPs after the report PDF and declaration form are ready. It takes the source ZIP from committed Git files and checks that `node_modules` is absent.
