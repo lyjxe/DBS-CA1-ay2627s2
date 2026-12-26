@@ -76,6 +76,14 @@ AS $$
       AND p_product_id > 0
       AND p_rating BETWEEN 1 AND 5
       AND NULLIF(regexp_replace(p_review_text, '[[:space:]]', '', 'g'), '') IS NOT NULL
+      AND EXISTS (
+          SELECT 1
+          FROM public.sale_order AS so
+          JOIN public.sale_order_item AS soi ON soi.sale_order_id = so.id
+          WHERE so.member_id = p_member_id
+            AND soi.product_id = p_product_id
+            AND so.status = 'COMPLETED'
+      )
     RETURNING *;
 $$;
 
@@ -150,6 +158,24 @@ AS $$
     WHERE p_review_id > 0
       AND p_member_id > 0
       AND NULLIF(regexp_replace(p_comment_text, '[[:space:]]', '', 'g'), '') IS NOT NULL
+      AND EXISTS (
+          SELECT 1
+          FROM public.review AS target_review
+          WHERE target_review.id = p_review_id
+            AND (
+                target_review.member_id <> p_member_id
+                OR (
+                    p_parent_comment_id IS NOT NULL
+                    AND EXISTS (
+                        SELECT 1
+                        FROM public.comment AS parent
+                        WHERE parent.id = p_parent_comment_id
+                          AND parent.review_id = p_review_id
+                          AND parent.member_id <> p_member_id
+                    )
+                )
+            )
+      )
       AND (p_parent_comment_id IS NULL
        OR EXISTS (
            SELECT 1

@@ -72,6 +72,7 @@ For the clean sample database created from `CreateDbTable.sql` and `SeedData.sql
 - Review database functions: `create_review`, `update_review`, `delete_review`, and `get_reviews`
 - Comment database functions: `create_comment`, `get_comments`, and `delete_comment`
 - Administrator summary function: `get_sale_order_summary`
+- Review creation checks in the database that the member has a completed order for the product. The database also enforces review ownership, comment ownership, same-review replies, and the rule that a review author can reply only to another member's comment.
 - Review and comment pages are under `/review`; the sales dashboard is at `/admin/dashboard/salesOrderSummary`
 - The administrator sales summary API is protected by token and administrator-role checks
 
@@ -80,3 +81,5 @@ For the clean sample database created from `CreateDbTable.sql` and `SeedData.sql
 See [DEMONSTRATION.md](DEMONSTRATION.md) for a repeatable member, comment, and administrator walkthrough, including the pgAdmin function queries and suggested interview points.
 
 See [CA1_EVIDENCE_CHECKLIST.md](CA1_EVIDENCE_CHECKLIST.md) for the rubric-to-evidence map and the remaining Lucidchart and pgAdmin screenshot steps for the individual report.
+
+The final plain SQL schema export, including the database routines, is [`functions_&_stored_procedures.sql`](functions_&_stored_procedures.sql). Refresh it from the final database before the final commit.

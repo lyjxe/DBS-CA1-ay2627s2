@@ -1,7 +1,7 @@
 const dateLabel = (value) => new Date(value).toLocaleString();
 
 const loadComments = async (review, list) => {
-  await loadCommentTree(review.id, list);
+  await loadCommentTree(review.id, list, review.memberId);
 };
 
 const makeReviewCard = async (review) => {
@@ -39,35 +39,11 @@ const makeReviewCard = async (review) => {
   } catch (err) {
     list.appendChild(makeReviewElement("li", err.message, "muted"));
   }
-
-  const form = document.createElement("form");
-  const label = makeReviewElement("label", "Add a comment");
-  const input = document.createElement("textarea");
-  input.required = true;
-  input.maxLength = 2000;
-  input.setAttribute("aria-label", "Comment text");
-  const submit = document.createElement("button");
-  submit.type = "submit";
-  submit.textContent = "Post comment";
-  form.append(label, input, submit);
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    submit.disabled = true;
-    try {
-      await reviewApi("/api/comment/create", {
-        method: "POST",
-        body: JSON.stringify({ reviewId: review.id, commentText: input.value }),
-      });
-      input.value = "";
-      await loadComments(review, list);
-      setReviewMessage("Comment posted.");
-    } catch (err) {
-      setReviewMessage(err.message, true);
-    } finally {
-      submit.disabled = false;
-    }
-  });
-  card.appendChild(form);
+  card.appendChild(makeReviewElement(
+    "p",
+    "As the review author, reply to another member's comment.",
+    "muted"
+  ));
   return card;
 };
 

@@ -34,7 +34,7 @@ const createComment = async (req, res) => {
     if (!comment) {
       return res.status(400).json({
         success: false,
-        message: "A reply must belong to the same review as its parent comment.",
+        message: "The comment is not allowed. Review authors may only reply to another member's comment; replies must belong to the same review.",
       });
     }
     return res.status(201).json({ success: true, comment });

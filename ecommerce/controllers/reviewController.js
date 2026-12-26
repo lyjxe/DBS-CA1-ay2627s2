@@ -33,6 +33,12 @@ const createReview = async (req, res) => {
       review.rating,
       review.reviewText
     );
+    if (!created) {
+      return res.status(400).json({
+        success: false,
+        message: "You can review a product only after you have a completed order for it.",
+      });
+    }
     return res.status(201).json({ success: true, review: created });
   } catch (err) {
     console.error(err);

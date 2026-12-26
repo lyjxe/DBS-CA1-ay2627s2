@@ -68,35 +68,39 @@ async function loadProductReviews(productId, section) {
       commentList.className = "comment-list";
       commentList.id = `reviewComments${review.id}`;
       article.appendChild(commentList);
-      await loadReviewComments(review.id, commentList);
+      await loadReviewComments(review.id, commentList, review.memberId);
 
-      const form = document.createElement("form");
-      const input = document.createElement("textarea");
-      input.id = `commentInput${review.id}`;
-      input.required = true;
-      input.maxLength = 2000;
-      input.placeholder = "Add a comment";
-      const button = document.createElement("button");
-      button.type = "submit";
-      button.textContent = "Comment";
-      form.append(input, button);
-      form.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        button.disabled = true;
-        try {
-          await authenticatedRequest("/api/comment/create", {
-            method: "POST",
-            body: JSON.stringify({ reviewId: review.id, commentText: input.value }),
-          });
-          input.value = "";
-          await loadReviewComments(review.id, commentList);
-        } catch (err) {
-          showError(err.message);
-        } finally {
-          button.disabled = false;
-        }
-      });
-      article.appendChild(form);
+      if (String(review.memberId) !== localStorage.getItem("memberId")) {
+        const form = document.createElement("form");
+        const input = document.createElement("textarea");
+        input.id = `commentInput${review.id}`;
+        input.required = true;
+        input.maxLength = 2000;
+        input.placeholder = "Add a comment";
+        const button = document.createElement("button");
+        button.type = "submit";
+        button.textContent = "Comment";
+        form.append(input, button);
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          button.disabled = true;
+          try {
+            await authenticatedRequest("/api/comment/create", {
+              method: "POST",
+              body: JSON.stringify({ reviewId: review.id, commentText: input.value }),
+            });
+            input.value = "";
+            await loadReviewComments(review.id, commentList, review.memberId);
+          } catch (err) {
+            showError(err.message);
+          } finally {
+            button.disabled = false;
+          }
+        });
+        article.appendChild(form);
+      } else {
+        article.appendChild(document.createTextNode("As the review author, reply to another member's comment."));
+      }
       section.appendChild(article);
     }
   } catch (err) {
@@ -104,8 +108,8 @@ async function loadProductReviews(productId, section) {
   }
 }
 
-async function loadReviewComments(reviewId, list) {
-  await loadCommentTree(reviewId, list);
+async function loadReviewComments(reviewId, list, reviewAuthorId) {
+  await loadCommentTree(reviewId, list, reviewAuthorId);
 }
 
 async function loadProducts() {

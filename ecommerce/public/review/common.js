@@ -34,7 +34,7 @@ const makeReviewElement = (tag, text, className) => {
   return element;
 };
 
-const loadCommentTree = async (reviewId, list) => {
+const loadCommentTree = async (reviewId, list, reviewAuthorId = null) => {
   const data = await reviewApi(`/api/comment/review/${reviewId}`);
   list.replaceChildren();
   if (data.comments.length === 0) {
@@ -58,43 +58,48 @@ const loadCommentTree = async (reviewId, list) => {
 
       const actions = document.createElement("div");
       actions.className = "actions";
-      const replyButton = document.createElement("button");
-      replyButton.type = "button";
-      replyButton.className = "secondary";
-      replyButton.textContent = "Reply";
-      const replyForm = document.createElement("form");
-      replyForm.hidden = true;
-      const replyText = document.createElement("textarea");
-      replyText.required = true;
-      replyText.maxLength = 2000;
-      replyText.setAttribute("aria-label", "Reply text");
-      const submitReply = document.createElement("button");
-      submitReply.type = "submit";
-      submitReply.textContent = "Post reply";
-      replyForm.append(replyText, submitReply);
-      replyButton.addEventListener("click", () => {
-        replyForm.hidden = !replyForm.hidden;
-        if (!replyForm.hidden) replyText.focus();
-      });
-      replyForm.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        submitReply.disabled = true;
-        try {
-          await reviewApi("/api/comment/create", {
-            method: "POST",
-            body: JSON.stringify({
-              reviewId,
-              parentCommentId: comment.id,
-              commentText: replyText.value,
-            }),
-          });
-          await loadCommentTree(reviewId, list);
-        } catch (error) {
-          setReviewMessage(error.message, true);
-          submitReply.disabled = false;
-        }
-      });
-      actions.append(replyButton);
+      const isReviewAuthor = String(reviewAuthorId) === localStorage.getItem("memberId");
+      const canReply = !isReviewAuthor || String(comment.memberId) !== localStorage.getItem("memberId");
+      let replyForm = null;
+      if (canReply) {
+        const replyButton = document.createElement("button");
+        replyButton.type = "button";
+        replyButton.className = "secondary";
+        replyButton.textContent = "Reply";
+        replyForm = document.createElement("form");
+        replyForm.hidden = true;
+        const replyText = document.createElement("textarea");
+        replyText.required = true;
+        replyText.maxLength = 2000;
+        replyText.setAttribute("aria-label", "Reply text");
+        const submitReply = document.createElement("button");
+        submitReply.type = "submit";
+        submitReply.textContent = "Post reply";
+        replyForm.append(replyText, submitReply);
+        replyButton.addEventListener("click", () => {
+          replyForm.hidden = !replyForm.hidden;
+          if (!replyForm.hidden) replyText.focus();
+        });
+        replyForm.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          submitReply.disabled = true;
+          try {
+            await reviewApi("/api/comment/create", {
+              method: "POST",
+              body: JSON.stringify({
+                reviewId,
+                parentCommentId: comment.id,
+                commentText: replyText.value,
+              }),
+            });
+            await loadCommentTree(reviewId, list, reviewAuthorId);
+          } catch (error) {
+            setReviewMessage(error.message, true);
+            submitReply.disabled = false;
+          }
+        });
+        actions.append(replyButton);
+      }
 
       if (String(comment.memberId) === localStorage.getItem("memberId")) {
         const remove = document.createElement("button");
@@ -104,7 +109,7 @@ const loadCommentTree = async (reviewId, list) => {
         remove.addEventListener("click", async () => {
           try {
             await reviewApi(`/api/comment/delete/${comment.id}`, { method: "DELETE" });
-            await loadCommentTree(reviewId, list);
+            await loadCommentTree(reviewId, list, reviewAuthorId);
           } catch (error) {
             setReviewMessage(error.message, true);
           }
@@ -112,7 +117,8 @@ const loadCommentTree = async (reviewId, list) => {
         actions.appendChild(remove);
       }
 
-      item.append(actions, replyForm);
+      item.appendChild(actions);
+      if (replyForm) item.appendChild(replyForm);
       const replies = childrenByParent.get(String(comment.id));
       if (replies && replies.length) {
         const nestedList = document.createElement("ul");
