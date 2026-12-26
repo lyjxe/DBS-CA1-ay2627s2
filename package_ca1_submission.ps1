@@ -44,6 +44,18 @@ if ($LASTEXITCODE -ne 0) {
 if ($gitStatus) {
     throw 'Commit or discard repository changes before packaging so the source ZIP matches the pushed code.'
 }
+$upstreamRef = & git -C $repoRoot rev-parse --abbrev-ref --symbolic-full-name '@{upstream}'
+if ($LASTEXITCODE -ne 0 -or !$upstreamRef) {
+    throw 'The current branch needs an upstream tracking branch before packaging.'
+}
+$branchDistance = & git -C $repoRoot rev-list --left-right --count "$upstreamRef...HEAD"
+if ($LASTEXITCODE -ne 0) {
+    throw 'Could not compare the current branch with its upstream.'
+}
+$distanceParts = @($branchDistance.Trim() -split '\s+')
+if ($distanceParts.Count -ne 2 -or $distanceParts[0] -ne '0' -or $distanceParts[1] -ne '0') {
+    throw "Push and synchronize the current branch with $upstreamRef before packaging."
+}
 
 $outputRoot = [System.IO.Path]::GetFullPath($OutputDirectory)
 New-Item -ItemType Directory -Path $outputRoot -Force | Out-Null
