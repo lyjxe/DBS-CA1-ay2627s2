@@ -54,6 +54,7 @@ FROM public.get_sale_order_summary(
 - Review and comment writes go through the named PostgreSQL functions. The API derives the member ID from the verified token and passes it to the functions.
 - The database checks rating and nonblank text. Review and comment mutations are restricted to their owner in the API and in the review/comment delete or update functions.
 - A comment's `parent_comment_id` points to another comment in the same review. Deleting a parent comment makes its replies top-level; deleting the review cascades to all its comments.
+- Comment replies are grouped by parent in one pass before rendering. The database indexes review comments by review and creation order, indexes parent IDs for the self-reference, and indexes a member's reviews in their display order.
 - The summary function joins `member`, `sale_order`, `sale_order_item`, and `product`. It performs filtering, grouping, aggregation, and sorting in SQL; the dashboard displays those returned results.
 
 ## Evidence captured for the report

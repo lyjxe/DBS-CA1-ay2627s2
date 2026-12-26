@@ -52,8 +52,14 @@ ALTER TABLE public.comment
     ADD CONSTRAINT ck_comment_text_not_blank
     CHECK (length(regexp_replace(comment_text, '[[:space:]]', '', 'g')) > 0);
 
-CREATE INDEX IF NOT EXISTS idx_review_member_id ON public.review(member_id);
-CREATE INDEX IF NOT EXISTS idx_comment_review_id ON public.comment(review_id);
+CREATE INDEX IF NOT EXISTS idx_review_member_updated_id
+    ON public.review(member_id, updated_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_comment_review_created_id
+    ON public.comment(review_id, created_at, id);
+CREATE INDEX IF NOT EXISTS idx_comment_parent_id
+    ON public.comment(parent_comment_id);
+DROP INDEX IF EXISTS public.idx_review_member_id;
+DROP INDEX IF EXISTS public.idx_comment_review_id;
 
 CREATE OR REPLACE FUNCTION public.create_review(
     p_member_id INTEGER,

@@ -105,8 +105,12 @@ CREATE TABLE public.comment (
         REFERENCES public.comment(id) ON DELETE SET NULL
 );
 
-CREATE INDEX idx_review_member_id ON public.review(member_id);
-CREATE INDEX idx_comment_review_id ON public.comment(review_id);
+CREATE INDEX idx_review_member_updated_id
+    ON public.review(member_id, updated_at DESC, id DESC);
+CREATE INDEX idx_comment_review_created_id
+    ON public.comment(review_id, created_at, id);
+CREATE INDEX idx_comment_parent_id
+    ON public.comment(parent_comment_id);
 
 -- Review database functions
 CREATE OR REPLACE FUNCTION public.create_review(

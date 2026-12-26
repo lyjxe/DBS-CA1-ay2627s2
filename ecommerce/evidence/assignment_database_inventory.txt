@@ -24,6 +24,11 @@ Relevant referential actions:
 - comment.review_id references review.id with ON DELETE CASCADE.
 - comment.parent_comment_id references comment.id with ON DELETE SET NULL.
 
+Indexes supporting common review and comment lookups:
+- idx_review_member_updated_id on review(member_id, updated_at DESC, id DESC).
+- idx_comment_review_created_id on comment(review_id, created_at, id).
+- idx_comment_parent_id on comment(parent_comment_id).
+
 Current row counts:
 - member_role: 2
 - member: 14

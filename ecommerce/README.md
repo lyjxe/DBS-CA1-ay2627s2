@@ -75,7 +75,7 @@ For the clean sample database created from `CreateDbTable.sql` and `SeedData.sql
 - Review and comment pages are under `/review`; the sales dashboard is at `/admin/dashboard/salesOrderSummary`
 - The administrator sales summary API is protected by token and administrator-role checks
 
-`ReviewCommentMigration.sql` adds the review/comment schema and functions to the original restored project database without rebuilding its existing tables. `SalesSummaryFunction.sql` installs the administrator summary function on its own. `SeedReviewCommentData.sql` adds demonstration review/comment rows to the original assignment restore. `ecommerce_db_schema.sql` is the readable schema and function export; `database_erd.svg` is the database relationship diagram.
+`ReviewCommentMigration.sql` adds the review/comment schema and functions to the original restored project database without rebuilding its existing tables. Its indexes support a member's ordered review list, ordered comments per review, and parent-comment lookups. `SalesSummaryFunction.sql` installs the administrator summary function on its own. `SeedReviewCommentData.sql` adds demonstration review/comment rows to the original assignment restore. `ecommerce_db_schema.sql` is the readable schema and function export; `database_erd.svg` is the database relationship diagram.
 
 See [DEMONSTRATION.md](DEMONSTRATION.md) for a repeatable member, comment, and administrator walkthrough, including the pgAdmin function queries and suggested interview points.
 
