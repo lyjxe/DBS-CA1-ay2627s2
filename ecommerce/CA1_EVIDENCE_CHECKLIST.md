@@ -21,15 +21,15 @@ Use this checklist while completing the individual report. The report should des
 1. In Lucidchart, create an Entity Relationship diagram and choose **Import from SQL database**.
 2. Select PostgreSQL, copy the query Lucidchart provides, and run it against the assignment database in pgAdmin's Query Tool.
 3. Paste or upload the query output in Lucidchart and import it. Arrange the entities so every table and relationship is readable.
-4. Export and download the full diagram as an image, insert it in the report, and keep the editable Lucidchart document available for demonstration.
+4. Export and download the full diagram as `lucidchart_erd.png`, insert it in the report, and keep the editable Lucidchart document available for demonstration.
 
 Lucid's import instructions: [Create an Entity Relationship Diagram in Lucidchart](https://help.lucid.co/hc/en-us/articles/16471565238292-Create-an-Entity-Relationship-Diagram-in-Lucidchart).
 
 ### pgAdmin routine and summary output screenshots
 
 1. Connect pgAdmin to the same database used by the application.
-2. Open and run [`evidence/pgadmin_routines.sql`](evidence/pgadmin_routines.sql), then capture the Query Tool with its function signatures and returned rows visible.
-3. Open and run [`evidence/pgadmin_sales_summary.sql`](evidence/pgadmin_sales_summary.sql), then capture the Query Tool with the combined-filter SQL and result visible.
+2. Open and run [`evidence/pgadmin_routines.sql`](evidence/pgadmin_routines.sql), then save the Query Tool screenshot as `pgadmin_routines.png` with its function signatures and returned rows visible.
+3. Open and run [`evidence/pgadmin_sales_summary.sql`](evidence/pgadmin_sales_summary.sql), then save the Query Tool screenshot as `pgadmin_sales_summary.png` with the combined-filter SQL and result visible.
 4. Make the database name identifiable and the text legible in both screenshots. Place both in the report. Do not use the text inventory as a substitute for these screenshots.
 
 ## Final report check
@@ -38,3 +38,9 @@ Lucid's import instructions: [Create an Entity Relationship Diagram in Lucidchar
 - For every criterion, include a short explanation, relevant repository/commit links, and screenshots where required.
 - Keep screenshots readable and label what each one demonstrates.
 - Verify all links from the saved report and confirm that the report and required screenshots are included in the submission location.
+
+## GitHub submission setup
+
+- Confirm `origin` points to your personal fork and `upstream` points to the course repository. This checkout currently has those two remotes configured.
+- Add your module tutor as a collaborator to the personal GitHub repository, as required by the assignment appendix.
+- Push the final commits to `origin` and confirm the submitted branch is up to date.
