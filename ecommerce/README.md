@@ -37,6 +37,13 @@ createdb -U postgres ecommerce
 pg_restore -U postgres --no-owner --no-privileges -d ecommerce .\ecommerce_db_restore.backup
 ```
 
+The plain SQL backup exported from the same final project database is [`ecommerce_db_backup.sql`](ecommerce_db_backup.sql). To restore that file instead, create an empty `ecommerce` database and run:
+
+```powershell
+createdb -U postgres ecommerce
+psql -U postgres -d ecommerce -v ON_ERROR_STOP=1 -f .\ecommerce_db_backup.sql
+```
+
 ### Apply CA1 features to the original assignment restore
 
 The supplied `ecommerce_db_restore.sql` is a PostgreSQL custom-format archive despite its `.sql` extension. From this repository's `ecommerce` folder, restore it and install the CA1 functions and demonstration review/comment rows:

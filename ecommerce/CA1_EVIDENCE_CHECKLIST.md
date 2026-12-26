@@ -52,7 +52,7 @@ The brief lists a 4 January 2027, 12:00 pm deadline. The student's target is to 
 - Commit the readable database schema and routines export as [`functions_&_stored_procedures.sql`](functions_&_stored_procedures.sql) in the final GitHub commit.
 - Export the completed report as `YourName_CA1Report.pdf`.
 - Create `YourName_Code.zip` from the application source and exclude every `node_modules` folder.
-- Create `YourName_Db.zip` containing a backup of the final database state.
+- Create `YourName_Db.zip` containing [`ecommerce_db_backup.sql`](ecommerce_db_backup.sql), the plain SQL backup of the final project database. The matching custom-format archive is also available as `ecommerce_db_restore.backup`.
 - Include the completed academic integrity declaration form from BrightSpace.
 - Put the report PDF, source ZIP, database ZIP, and declaration form into one ZIP named `ModuleClass-YourStudentID-YourName_CA1.zip`.
 - Open the final ZIP and check that all four required deliverables are present and readable before uploading to BrightSpace.
