@@ -1,0 +1,48 @@
+Read-only inventory captured from the local assignment database on 2026-12-26.
+Database: ecommerce
+
+Public tables:
+- comment
+- member
+- member_role
+- product
+- review
+- sale_order
+- sale_order_item
+
+Installed required routines:
+- create_comment(p_review_id integer, p_member_id integer, p_parent_comment_id integer, p_comment_text text) RETURNS SETOF comment
+- create_review(p_member_id integer, p_product_id integer, p_rating integer, p_review_text text) RETURNS SETOF review
+- delete_comment(p_comment_id integer, p_member_id integer) RETURNS SETOF comment
+- delete_review(p_review_id integer, p_member_id integer) RETURNS SETOF review
+- get_comments(p_review_id integer) RETURNS SETOF comment
+- get_reviews(p_member_id integer) RETURNS TABLE(...)
+- get_sale_order_summary(p_start_date date, p_end_date date, p_product_category character varying, p_gender character, p_age_group character varying, p_status character varying, p_group_by character varying, p_sort_by character varying, p_sort_direction character varying) RETURNS TABLE(...)
+- update_review(p_review_id integer, p_member_id integer, p_rating integer, p_review_text text) RETURNS SETOF review
+
+Relevant referential actions:
+- comment.review_id references review.id with ON DELETE CASCADE.
+- comment.parent_comment_id references comment.id with ON DELETE SET NULL.
+
+Current row counts:
+- member_role: 2
+- member: 14
+- product: 20
+- sale_order: 31
+- sale_order_item: 51
+- review: 2
+- comment: 0
+
+Combined-filter summary query against this database:
+SELECT group_dimension, group_key, group_name, order_count, member_count,
+       quantity_sold, total_spending, average_order_value, latest_order_date
+FROM public.get_sale_order_summary(
+  DATE '2025-01-01', DATE '2025-12-31', NULL, 'F', NULL, NULL,
+  'age_group', 'latest_order_date', 'ASC'
+);
+
+Returned groups:
+- 18_24: 2 orders, 1 member, quantity 9, spending 255.10, average order value 127.55, latest 2025-04-05.
+- 25_34: 11 orders, 5 members, quantity 33, spending 1051.70, average order value 95.6090909090909091, latest 2025-04-22.
+
+This text inventory supplements the requested pgAdmin Query Tool screenshot; it does not replace it.
