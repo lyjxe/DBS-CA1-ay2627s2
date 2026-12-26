@@ -8,14 +8,7 @@ const pool = new Pool({
   database: process.env.DB_NAME,
 });
 
-// Patch 1: Log all queries before executing
-const originalQuery = pool.query.bind(pool);
-pool.query = (text, params, callback) => {
-  console.log("Executing query:", typeof text === "object" ? text.text : text);
-  return originalQuery(text, params, callback);
-};
-
-// Patch 2: Convert snake_case field names to camelCase
+// Convert snake_case field names to camelCase.
 const toCamelCase = (str) =>
   str.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase());
 
