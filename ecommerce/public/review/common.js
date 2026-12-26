@@ -54,7 +54,7 @@ const loadCommentTree = async (reviewId, list) => {
     const parentKey = parentId == null ? "root" : String(parentId);
     (childrenByParent.get(parentKey) || []).forEach((comment) => {
       const item = document.createElement("li");
-      item.appendChild(makeReviewElement("span", `Member ${comment.memberId}: ${comment.commentText}`));
+      item.appendChild(makeReviewElement("span", `${comment.memberUsername || `Member ${comment.memberId}`}: ${comment.commentText}`));
 
       const actions = document.createElement("div");
       actions.className = "actions";

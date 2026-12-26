@@ -65,6 +65,7 @@ async function loadProductReviews(productId, section) {
       article.append(title, text);
 
       const commentList = document.createElement("ul");
+      commentList.className = "comment-list";
       commentList.id = `reviewComments${review.id}`;
       article.appendChild(commentList);
       await loadReviewComments(review.id, commentList);

@@ -56,11 +56,20 @@ FROM public.get_sale_order_summary(
 - A comment's `parent_comment_id` points to another comment in the same review. Deleting a parent comment makes its replies top-level; deleting the review cascades to all its comments.
 - The summary function joins `member`, `sale_order`, `sale_order_item`, and `product`. It performs filtering, grouping, aggregation, and sorting in SQL; the dashboard displays those returned results.
 
-## Capture for the report later
+## Evidence captured for the report
 
-- ERD with readable table and relationship labels.
-- Review create, edit, and delete screens, plus a member’s review list.
-- A nested comment tree, owner comment deletion, and the result after deleting a review with comments.
-- The routine list and one combined summary function query.
-- Admin dashboard with its selected filters, the resulting rows, and the exported CSV.
-- The denied non-admin summary response and denied non-owner comment deletion response.
+The `evidence` folder contains screenshots from the isolated clean sample database:
+
+- `01_member_product_grid.png` — signed-in member product list.
+- `03_member_reviews.png` — member review list after an update.
+- `04_admin_sales_summary.png` — combined filters, grouped results, and summary cards.
+- `05_review_edit_form.png` and `06_review_create_form.png` — review edit/create forms.
+- `07_member_reviews_after_create.png` — review list after a successful create.
+- `08_comment_owner_controls.png` and `09_comment_deleted_by_owner.png` — owner comment control and result after deletion.
+- `10_review_delete_confirmation.png` and `11_review_deleted_cascade.png` — review deletion confirmation and product page after its comments were cascaded.
+- `12_comment_create_result.png` and `13_nested_reply_result.png` — successful comment creation and nested reply.
+- `authorization_results.txt` — non-owner comment deletion returned HTTP 404; deleting review 1 left zero related comments.
+- `database_function_results.txt` — the eight function names and output from a combined-filter summary query.
+- `sales-order-summary.csv` — the CSV produced by the dashboard's export function.
+
+Still capture from the student's own tools: the Lucidchart ERD screenshot and a pgAdmin Query Tool screenshot showing the required routines and combined summary query.

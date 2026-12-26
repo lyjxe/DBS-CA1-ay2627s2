@@ -11,7 +11,10 @@ const createComment = async (reviewId, memberId, parentCommentId, commentText) =
 
 const getComments = async (reviewId) => {
   const result = await query(
-    "SELECT * FROM public.get_comments($1)",
+    `SELECT comment.*, member.username AS member_username
+     FROM public.get_comments($1) AS comment
+     JOIN public.member AS member ON member.id = comment.member_id
+     ORDER BY comment.created_at, comment.id`,
     [reviewId]
   );
 

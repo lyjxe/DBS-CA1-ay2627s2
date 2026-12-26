@@ -1,0 +1,21 @@
+Database evidence captured from the isolated clean sample database.
+Required public functions:
+- create_comment(p_review_id integer, p_member_id integer, p_parent_comment_id integer, p_comment_text text)
+- create_review(p_member_id integer, p_product_id integer, p_rating integer, p_review_text text)
+- delete_comment(p_comment_id integer, p_member_id integer)
+- delete_review(p_review_id integer, p_member_id integer)
+- get_comments(p_review_id integer)
+- get_reviews(p_member_id integer)
+- get_sale_order_summary(p_start_date date, p_end_date date, p_product_category character varying, p_gender character, p_age_group character varying, p_status character varying, p_group_by character varying, p_sort_by character varying, p_sort_direction character varying)
+- update_review(p_review_id integer, p_member_id integer, p_rating integer, p_review_text text)
+
+Combined summary query:
+SELECT group_dimension, group_key, group_name, order_count, member_count, quantity_sold, total_spending, average_order_value, latest_order_date
+FROM public.get_sale_order_summary(
+  DATE '2025-01-01', DATE '2025-12-31', NULL, 'F', NULL, NULL,
+  'age_group', 'latest_order_date', 'ASC'
+);
+
+Returned groups:
+- 18_24: orders=2, members=1, quantity=9, spending=255.10, average=127.5500000000000000, latest=2025-04-05T06:00:00.000Z
+- 25_34: orders=11, members=5, quantity=33, spending=1051.70, average=95.6090909090909091, latest=2025-04-22T03:00:00.000Z

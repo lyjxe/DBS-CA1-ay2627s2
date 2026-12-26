@@ -1,0 +1,5 @@
+Non-owner comment deletion (janetaylor token, comment 4 owned by johnsmith): HTTP 404.
+Owner comment deletion (janetaylor, comment 1): removed successfully through the UI.
+Owner review deletion (johnsmith, review 1): related comments after deletion = 0.
+Member comment creation (johnsmith, review 6): succeeded through the product review UI.
+Nested reply creation (johnsmith, reply to comment 7): succeeded through the product review UI.
