@@ -42,5 +42,5 @@ Lucid's import instructions: [Create an Entity Relationship Diagram in Lucidchar
 ## GitHub submission setup
 
 - Confirm `origin` points to your personal fork and `upstream` points to the course repository. This checkout currently has those two remotes configured.
-- Add your module tutor as a collaborator to the personal GitHub repository, as required by the assignment appendix: open the repository **Settings → Collaborators → Add people**, search for the tutor's GitHub username, and send the invitation. Follow [GitHub's collaborator instructions](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/repository-access-and-collaboration/inviting-collaborators-to-a-personal-repository).
+- Module tutor collaborator: completed, per the student's confirmation on 2026-12-26.
 - Push the final commits to `origin` and confirm the submitted branch is up to date.
