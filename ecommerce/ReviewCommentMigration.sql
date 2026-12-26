@@ -90,7 +90,7 @@ LANGUAGE SQL
 AS $$
     UPDATE public.review
     SET rating = p_rating,
-        review_text = p_review_text,
+        review_text = btrim(p_review_text),
         updated_at = CURRENT_TIMESTAMP
     WHERE id = p_review_id
       AND member_id = p_member_id
