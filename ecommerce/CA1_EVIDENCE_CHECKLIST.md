@@ -14,7 +14,7 @@ Use this checklist while completing the individual report. The report should des
 | Report quality | The repository contains implementation notes and evidence, but those do not replace the individual report. | Fill the supplied report template, add your own explanation for each criterion, working GitHub/repository links, and readable screenshots. Check the document after saving or exporting it. |
 | Demonstration and interview | [`DEMONSTRATION.md`](DEMONSTRATION.md) includes a repeatable walkthrough and points to explain. | Rehearse the flows and be ready to explain why ownership is enforced, how deleting a review removes comments, and where filtering/grouping/aggregation/sorting happen. |
 
-## Add the two outstanding report images
+## Prepare the remaining report evidence
 
 ### Lucidchart ERD export
 
@@ -25,12 +25,12 @@ Use this checklist while completing the individual report. The report should des
 
 Lucid's import instructions: [Create an Entity Relationship Diagram in Lucidchart](https://help.lucid.co/hc/en-us/articles/16471565238292-Create-an-Entity-Relationship-Diagram-in-Lucidchart).
 
-### pgAdmin function and summary output screenshot
+### pgAdmin routine and summary output screenshots
 
 1. Connect pgAdmin to the same database used by the application.
-2. Run the routine-list query and the combined-filter summary query from the **Database function evidence** section of [`DEMONSTRATION.md`](DEMONSTRATION.md).
-3. Capture the Query Tool with the SQL and returned rows visible. Make sure the database name is identifiable and the text is legible.
-4. Place the screenshot in the report. Do not use the text result file as a substitute for this required screenshot.
+2. Open and run [`evidence/pgadmin_routines.sql`](evidence/pgadmin_routines.sql), then capture the Query Tool with its function signatures and returned rows visible.
+3. Open and run [`evidence/pgadmin_sales_summary.sql`](evidence/pgadmin_sales_summary.sql), then capture the Query Tool with the combined-filter SQL and result visible.
+4. Make the database name identifiable and the text legible in both screenshots. Place both in the report. Do not use the text inventory as a substitute for these screenshots.
 
 ## Final report check
 

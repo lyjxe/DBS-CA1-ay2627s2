@@ -24,7 +24,9 @@ Use the clean sample database setup in [README.md](README.md) for a repeatable d
 
 ## Database function evidence
 
-In pgAdmin's Query Tool, list the required routines:
+For the report, open and run [`evidence/pgadmin_routines.sql`](evidence/pgadmin_routines.sql) and [`evidence/pgadmin_sales_summary.sql`](evidence/pgadmin_sales_summary.sql) separately in pgAdmin's Query Tool. Capture a screenshot of each query with its returned rows visible.
+
+The routine inventory query is:
 
 ```sql
 SELECT p.proname AS function_name
@@ -39,7 +41,7 @@ WHERE n.nspname = 'public'
 ORDER BY p.proname;
 ```
 
-Show the summary function applying combined filters and sorting in SQL:
+The combined-filter summary query is:
 
 ```sql
 SELECT *
